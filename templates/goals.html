@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Savings Goals{% endblock %}
+{% block content %}
+<div class="page-header"><h2>🎯 Savings Goals</h2><p>Track your saving targets</p></div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.75rem;">Add New Goal</div>
+    <form method="post">
+      <div class="form-group"><label>Goal Title *</label><input name="title" required placeholder="e.g. New Laptop"></div>
+      <div class="grid g2">
+        <div class="form-group"><label>Target Amount (Rs.) *</label><input name="target" type="number" min="1" required placeholder="e.g. 50000"></div>
+        <div class="form-group"><label>Already Saved (Rs.)</label><input name="saved" type="number" min="0" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label>Deadline (optional)</label><input name="deadline" type="date"></div>
+      <button class="btn btn-primary" type="submit">Add Goal</button>
+    </form>
+  </div>
+
+  <div>
+    {% if goals %}
+    {% for g in goals %}
+    {% set pct = [100, ((g.saved_amount / g.target_amount) * 100)|round|int]|min if g.target_amount > 0 else 0 %}
+    <div class="card" style="margin-bottom:.75rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-weight:500;margin-bottom:.15rem;">{{ g.title }}</div>
+          {% if g.deadline %}<div style="font-size:.72rem;color:var(--muted);">Deadline: {{ g.deadline }}</div>{% endif %}
+        </div>
+        <form method="post" action="/goals/delete/{{ g.id }}">
+          <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Delete this goal?')">✕</button>
+        </form>
+      </div>
+      <div style="margin:.75rem 0;">
+        <div class="progress-bar"><div class="progress-fill progress-ok" style="width:{{ pct }}%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:.3rem;">
+          <span>Rs. {{ "%.0f"|format(g.saved_amount) }} saved</span>
+          <span>Rs. {{ "%.0f"|format(g.target_amount) }} goal — {{ pct }}%</span>
+        </div>
+      </div>
+      <form method="post" action="/goals/update/{{ g.id }}" style="display:flex;gap:.5rem;">
+        <input name="saved" type="number" value="{{ g.saved_amount|int }}" min="0" style="width:120px;">
+        <button class="btn btn-sm btn-primary" type="submit">Update</button>
+      </form>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="card"><div class="empty">No goals yet. Add one →</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

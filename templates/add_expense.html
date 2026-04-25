@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Add Personal Expense{% endblock %}
+{% block content %}
+<div class="page-header"><h2>💸 Add Personal Expense</h2><p>Log your own private transaction</p></div>
+<div class="card" style="max-width:540px;">
+  <form method="post">
+    <div class="grid g2">
+      <div class="form-group">
+        <label>Title *</label>
+        <input name="title" required placeholder="e.g. Lunch">
+      </div>
+      <div class="form-group">
+        <label>Amount (Rs.) *</label>
+        <input name="amount" type="number" min="0" step="1" required placeholder="e.g. 500">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Category * <span style="color:var(--muted);font-size:.72rem;">(write anything)</span></label>
+      <input name="category" required placeholder="e.g. Food, Rent, Transport..." list="cat-suggestions">
+      <datalist id="cat-suggestions">
+        <option value="Groceries"><option value="Food / Takeout"><option value="Rent">
+        <option value="Electricity"><option value="Gas"><option value="Water">
+        <option value="Internet"><option value="Transport"><option value="University Fees">
+        <option value="Software / Apps"><option value="Hardware"><option value="Subscriptions">
+        <option value="Healthcare"><option value="Clothing"><option value="Entertainment">
+        <option value="Repairs"><option value="Insurance"><option value="Other">
+      </datalist>
+    </div>
+    <div class="form-group">
+      <label>Date *</label>
+      <input name="date" type="date" value="{{ today }}" required>
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input name="note" placeholder="Any additional details">
+    </div>
+    <div style="display:flex;gap:.75rem;margin-top:.5rem;">
+      <button class="btn btn-primary" type="submit">Save Expense</button>
+      <a href="/expenses" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

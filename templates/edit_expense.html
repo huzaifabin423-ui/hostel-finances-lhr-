@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Edit Expense{% endblock %}
+{% block content %}
+<div class="page-header"><h2>Edit Expense</h2></div>
+<div class="card" style="max-width:540px;">
+  <form method="post">
+    <div class="grid g2">
+      <div class="form-group"><label>Title *</label><input name="title" value="{{ exp.title }}" required></div>
+      <div class="form-group"><label>Amount (Rs.) *</label><input name="amount" type="number" value="{{ exp.amount|int }}" required></div>
+    </div>
+
+    <div class="form-group">
+      <label>Category *</label>
+      <input name="category" value="{{ exp.category }}" required list="cat-suggestions" placeholder="e.g. Groceries, Electricity...">
+      <datalist id="cat-suggestions">
+        <option value="Groceries"><option value="Food / Takeout"><option value="Rent">
+        <option value="Electricity"><option value="Gas"><option value="Water">
+        <option value="Internet"><option value="Transport"><option value="University Fees">
+        <option value="Software / Apps"><option value="Hardware"><option value="Subscriptions">
+        <option value="Healthcare"><option value="Clothing"><option value="Entertainment">
+        <option value="Repairs"><option value="Insurance"><option value="Other">
+      </datalist>
+    </div>
+
+    <div class="form-group"><label>Date *</label><input name="date" type="date" value="{{ exp.date }}" required></div>
+    <div class="form-group"><label>Note</label><input name="note" value="{{ exp.note }}"></div>
+
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;margin-bottom:.6rem;">
+        <input name="is_shared" id="is_shared" type="checkbox" style="width:auto;" {{ 'checked' if exp.is_shared }} onchange="toggleSharedWith()">
+        Mark as Shared Expense
+      </label>
+      <div id="shared-with-box" style="display:{{ 'block' if exp.is_shared else 'none' }};background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.85rem;margin-top:.4rem;">
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:.6rem;">Shared with:</div>
+        {% for u in all_users %}
+        <label style="display:flex;align-items:center;gap:.5rem;font-size:.83rem;cursor:pointer;margin-bottom:.4rem;">
+          <input type="checkbox" name="shared_with" value="{{ u.id }}" style="width:auto;" {{ 'checked' if u.id in current_shared }}>
+          {{ u.display_name }} (@{{ u.username }})
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:flex;gap:.75rem;">
+      <button class="btn btn-primary" type="submit">Update</button>
+      <a href="/expenses" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+<script>
+function toggleSharedWith(){
+  document.getElementById('shared-with-box').style.display = document.getElementById('is_shared').checked ? 'block' : 'none';
+}
+</script>
+{% endblock %}

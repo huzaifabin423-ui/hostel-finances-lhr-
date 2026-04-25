@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Hostel Finance{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0f0f13;--surface:#16161e;--surface2:#1e1e2a;--border:#2a2a38;
+  --text:#e8e8f0;--muted:#8888a8;--accent:#7c6af7;--accent2:#a78bfa;
+  --green:#34d399;--amber:#fbbf24;--red:#f87171;--blue:#60a5fa;
+  --r:10px;--shadow:0 4px 24px rgba(0,0,0,.4);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+a{color:inherit;text-decoration:none;}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 0;display:flex;flex-direction:column;position:fixed;height:100vh;z-index:10;}
+.sidebar-brand{padding:0 1.25rem 1.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem;}
+.sidebar-brand h1{font-size:1rem;font-weight:600;color:var(--accent2);}
+.sidebar-brand p{font-size:.72rem;color:var(--muted);margin-top:.15rem;}
+.sidebar-user{padding:.75rem 1.25rem;font-size:.8rem;color:var(--muted);margin-bottom:.5rem;}
+.sidebar-user strong{display:block;color:var(--text);font-size:.85rem;margin-bottom:.1rem;}
+nav a{display:flex;align-items:center;gap:.6rem;padding:.6rem 1.25rem;font-size:.82rem;color:var(--muted);transition:all .15s;border-left:2px solid transparent;}
+nav a:hover{color:var(--text);background:var(--surface2);}
+nav a.active{color:var(--accent2);border-left-color:var(--accent);background:rgba(124,106,247,.08);}
+nav a .icon{font-size:1rem;width:18px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:.75rem 1.25rem;border-top:1px solid var(--border);}
+.sidebar-footer a{font-size:.78rem;color:var(--muted);}
+.main{margin-left:220px;flex:1;min-height:100vh;padding:2rem;}
+.page-header{margin-bottom:1.75rem;}
+.page-header h2{font-size:1.5rem;font-weight:600;}
+.page-header p{color:var(--muted);font-size:.85rem;margin-top:.25rem;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;}
+.card-title{font-size:.78rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;}
+.stat-val{font-size:1.8rem;font-weight:600;font-family:'DM Mono',monospace;}
+.grid{display:grid;gap:1rem;}
+.g2{grid-template-columns:repeat(2,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1rem;border-radius:6px;font-size:.82rem;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);transition:all .15s;font-family:inherit;}
+.btn:hover{background:var(--border);border-color:var(--muted);}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2);}
+.btn-danger{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.3);color:var(--red);}
+.btn-danger:hover{background:rgba(248,113,113,.2);}
+.btn-sm{padding:.35rem .7rem;font-size:.78rem;}
+.form-group{margin-bottom:1rem;}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.35rem;}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.6rem .85rem;color:var(--text);font-family:inherit;font-size:.85rem;transition:border .15s;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
+select option{background:var(--surface2);}
+.badge{display:inline-block;padding:.2rem .55rem;border-radius:20px;font-size:.7rem;font-weight:500;}
+.badge-tech{background:rgba(96,165,250,.15);color:var(--blue);}
+.badge-fin{background:rgba(52,211,153,.15);color:var(--green);}
+.badge-gen{background:rgba(251,191,36,.15);color:var(--amber);}
+.badge-shared{background:rgba(167,139,250,.15);color:var(--accent2);}
+.alert{padding:.75rem 1rem;border-radius:6px;font-size:.82rem;margin-bottom:1rem;background:rgba(124,106,247,.12);border:1px solid rgba(124,106,247,.25);color:var(--accent2);}
+table{width:100%;border-collapse:collapse;}
+thead th{text-align:left;font-size:.72rem;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.05em;padding:.5rem .75rem;border-bottom:1px solid var(--border);}
+tbody td{padding:.65rem .75rem;font-size:.83rem;border-bottom:1px solid rgba(42,42,56,.5);}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,.02);}
+.progress-bar{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-top:.4rem;}
+.progress-fill{height:100%;border-radius:4px;transition:width .3s;}
+.progress-ok{background:var(--green);}
+.progress-warn{background:var(--amber);}
+.progress-over{background:var(--red);}
+.empty{text-align:center;padding:3rem;color:var(--muted);font-size:.85rem;}
+.hamburger{display:none;position:fixed;top:.75rem;left:.75rem;z-index:100;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.4rem .6rem;cursor:pointer;font-size:1.1rem;color:var(--text);}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9;}
+@media(max-width:768px){
+  .hamburger{display:block;}
+  .sidebar{transform:translateX(-100%);transition:transform .25s;z-index:20;}
+  .sidebar.open{transform:translateX(0);}
+  .overlay.open{display:block;}
+  .main{margin-left:0;padding:1rem;padding-top:3.5rem;}
+  .g4{grid-template-columns:repeat(2,1fr);}
+  .g3{grid-template-columns:1fr;}
+  .g2{grid-template-columns:1fr;}
+  table{font-size:.75rem;}
+  thead th{font-size:.65rem;padding:.4rem .5rem;}
+  tbody td{padding:.5rem .5rem;}
+  .stat-val{font-size:1.4rem;}
+  .page-header h2{font-size:1.2rem;}
+}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if session.user_id %}
+<button class="hamburger" onclick="toggleSidebar()">☰</button>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1>🏠 Hostel Finance</h1>
+    <p>Personal expense tracker</p>
+  </div>
+  <div class="sidebar-user">
+    <strong>{{ session.display_name }}</strong>
+    @{{ session.username }}
+  </div>
+  <nav>
+    <a href="/dashboard" class="{{ 'active' if request.path=='/dashboard' else '' }}"><span class="icon">📊</span> Dashboard</a>
+    <a href="/expenses" class="{{ 'active' if '/expenses' in request.path else '' }}"><span class="icon">💸</span> Expenses</a>
+    <a href="/shared" class="{{ 'active' if request.path=='/shared' else '' }}"><span class="icon">🤝</span> Shared</a>
+    <a href="/reports" class="{{ 'active' if request.path=='/reports' else '' }}"><span class="icon">📈</span> Reports</a>
+    <a href="/goals" class="{{ 'active' if request.path=='/goals' else '' }}"><span class="icon">🎯</span> Goals</a>
+    <a href="/debts" class="{{ 'active' if request.path=='/debts' else '' }}"><span class="icon">💳</span> Debts</a>
+    <a href="/universal" class="{{ 'active' if request.path=='/universal' else '' }}"><span class="icon">🌐</span> All Members</a>
+    <a href="/profile" class="{{ 'active' if request.path=='/profile' else '' }}"><span class="icon">👤</span> Profile</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="/logout">← Log out</a>
+  </div>
+</aside>
+{% endif %}
+<script>
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+</script>
+<main class="main">
+  {% with msgs = get_flashed_messages() %}
+  {% if msgs %}{% for m in msgs %}<div class="alert">{{ m }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

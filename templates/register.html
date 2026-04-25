@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Register – Hostel Finance</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0f0f13;--surface:#16161e;--surface2:#1e1e2a;--border:#2a2a38;--text:#e8e8f0;--muted:#8888a8;--accent:#7c6af7;--accent2:#a78bfa;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.box{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:2rem;}
+h1{font-size:1.3rem;font-weight:600;margin-bottom:.25rem;}
+p.sub{color:var(--muted);font-size:.82rem;margin-bottom:1.75rem;}
+.form-group{margin-bottom:1rem;}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.3rem;}
+input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.6rem .85rem;color:var(--text);font-family:inherit;font-size:.85rem;}
+input:focus{outline:none;border-color:var(--accent);}
+.hint{font-size:.72rem;color:var(--muted);margin-top:.2rem;}
+.btn{width:100%;padding:.7rem;background:var(--accent);border:none;border-radius:6px;color:#fff;font-family:inherit;font-size:.88rem;font-weight:500;cursor:pointer;margin-top:.5rem;}
+.btn:hover{background:var(--accent2);}
+.link{text-align:center;margin-top:1rem;font-size:.8rem;color:var(--muted);}
+.link a{color:var(--accent2);}
+.alert{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:#f87171;padding:.65rem .85rem;border-radius:6px;font-size:.8rem;margin-bottom:1rem;}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Create Account</h1>
+  <p class="sub">Join your hostel finance tracker</p>
+  {% with msgs = get_flashed_messages() %}{% if msgs %}{% for m in msgs %}<div class="alert">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
+  <form method="post">
+    <div class="form-group"><label>Username</label><input name="username" required autofocus><p class="hint">Lowercase, no spaces</p></div>
+    <div class="form-group"><label>Display Name</label><input name="display_name" required placeholder="e.g. Ali"></div>
+    <div class="form-group"><label>Monthly Budget Limit (Rs.)</label><input name="budget_limit" type="number" min="0" step="100" placeholder="e.g. 15000"><p class="hint">Optional — used for budget alerts</p></div>
+    <div class="form-group"><label>Password</label><input name="password" type="password" required></div>
+    <button class="btn" type="submit">Create Account</button>
+  </form>
+  <div class="link">Already registered? <a href="/login">Sign in</a></div>
+</div>
+</body>
+</html>

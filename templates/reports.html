@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@media print {
+  .sidebar, .btn, form, nav { display: none !important; }
+  .main { margin-left: 0 !important; }
+  .card { break-inside: avoid; border: 1px solid #ccc !important; }
+  body { background: white !important; color: black !important; }
+  .stat-val { color: black !important; }
+  .card-title { color: #555 !important; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+  <div><h2>📈 My Reports</h2><p>Your detailed spending analysis</p></div>
+  <button class="btn btn-primary" onclick="window.print()">🖨 Print Report</button>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem;">
+  <div class="card">
+    <div class="card-title">Total Spent</div>
+    <div class="stat-val">Rs. {{ "%.0f"|format(total_all) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Total Entries</div>
+    <div class="stat-val">{{ total_count }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Avg Monthly</div>
+    <div class="stat-val">Rs. {{ "%.0f"|format(avg_monthly) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Months Tracked</div>
+    <div class="stat-val">{{ monthly|length }}</div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:1rem;">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.75rem;">Monthly Breakdown</div>
+    {% if monthly %}
+    <table>
+      <thead><tr><th>Month</th><th style="text-align:center">Entries</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>
+      {% for m in monthly %}
+      <tr>
+        <td>{{ m.month }}</td>
+        <td style="text-align:center;color:var(--muted);">{{ m.count }}</td>
+        <td style="text-align:right;font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(m.total) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No data yet</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.75rem;">By Category</div>
+    {% if by_cat %}
+    <canvas id="catChart" height="200"></canvas>
+    <table style="margin-top:1rem;">
+      <thead><tr><th>Category</th><th style="text-align:center">Entries</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>
+      {% for c in by_cat %}
+      <tr>
+        <td><span class="badge badge-gen">{{ c.category }}</span></td>
+        <td style="text-align:center;color:var(--muted);">{{ c.count }}</td>
+        <td style="text-align:right;font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(c.total) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No data yet</div>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1rem;">
+  <div class="card-title" style="margin-bottom:.75rem;">Monthly Trend Chart</div>
+  <canvas id="monthChart" height="100"></canvas>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
+    <div class="card-title">Debt Log</div>
+    <a href="/debts" class="btn btn-sm">Manage →</a>
+  </div>
+  {% if debts %}
+  <table>
+    <thead><tr><th>Date</th><th>Person</th><th>Direction</th><th>Note</th><th style="text-align:right">Amount</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for d in debts %}
+    <tr>
+      <td style="font-size:.78rem;color:var(--muted);">{{ d.created_at[:10] }}</td>
+      <td>{{ d.person_name }}</td>
+      <td style="font-size:.78rem;color:{{ 'var(--green)' if d.direction=='i_owe' else 'var(--red)' }}">{{ 'I owe them' if d.direction=='i_owe' else 'They owe me' }}</td>
+      <td style="font-size:.78rem;color:var(--muted)">{{ d.note or '—' }}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(d.amount) }}</td>
+      <td><span class="badge {{ 'badge-fin' if d.settled else 'badge-tech' }}">{{ 'Settled' if d.settled else 'Pending' }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">No debts logged</div>{% endif %}
+</div>
+
+<script>
+const catLabels = {{ by_cat|map(attribute='category')|list|tojson }};
+const catVals = {{ by_cat|map(attribute='total')|list|tojson }};
+if(document.getElementById('catChart') && catLabels.length){
+  new Chart(document.getElementById('catChart'),{type:'doughnut',data:{labels:catLabels,datasets:[{data:catVals,backgroundColor:['#7c6af7','#34d399','#fbbf24','#f87171','#60a5fa','#a78bfa','#34d3d3'],borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#8888a8',font:{family:'DM Sans',size:11}}}},cutout:'60%'}});
+}
+fetch('/api/monthly-data').then(r=>r.json()).then(d=>{
+  new Chart(document.getElementById('monthChart'),{type:'bar',data:{labels:d.map(x=>x.month),datasets:[{data:d.map(x=>x.total),backgroundColor:'rgba(124,106,247,.6)',borderRadius:4,label:'Monthly Spend'}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8888a8',font:{size:10}}},y:{ticks:{color:'#8888a8',callback:v=>'Rs.'+v}}}}});
+});
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Shared Expenses{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+  <div><h2>🤝 Shared Expenses</h2><p>Add and track expenses split between housemates</p></div>
+  <a href="/shared/add" class="btn btn-primary">+ Add Shared Expense</a>
+</div>
+
+<!-- Summary cards -->
+<div class="grid g3" style="margin-bottom:1rem;">
+{% for u in users %}
+<div class="card">
+  <div class="card-title">{{ u.display_name }} paid</div>
+  <div class="stat-val" style="font-size:1.3rem;">Rs. {{ "%.0f"|format(totals[u.id]) }}</div>
+  <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem;">in shared expenses</div>
+</div>
+{% endfor %}
+</div>
+
+<!-- All shared expenses table -->
+<div class="card" style="margin-bottom:1rem;">
+  <div class="card-title" style="margin-bottom:.75rem;">All Shared Expense Records</div>
+  {% if all_shared %}
+  <table>
+    <thead><tr>
+      <th>Date</th><th>Day</th><th>Title</th><th>Category</th>
+      <th>Paid By</th><th>Shared With</th><th>Not Included</th>
+      <th style="text-align:right">Total</th><th style="text-align:right">Each Pays</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for e in all_shared %}
+    {% set sw = sw_map[e.id] %}
+    {% set not_inc = not_included_map[e.id] %}
+    {% set total_people = sw|length + 1 %}
+    {% set each = (e.amount / total_people)|round|int %}
+    <tr>
+      <td style="font-size:.78rem;color:var(--muted);white-space:nowrap;">{{ e.date }}</td>
+      <td style="font-size:.75rem;color:var(--muted);"><span class="day-label" data-date="{{ e.date }}"></span></td>
+      <td>
+        {{ e.title }}
+        {% if e.is_edited %}<span class="badge" style="background:rgba(251,191,36,.15);color:var(--amber);font-size:.65rem;">edited</span>{% endif %}
+        {% if e.note %}<div style="font-size:.72rem;color:var(--muted);">{{ e.note }}</div>{% endif %}
+      </td>
+      <td><span class="badge badge-gen">{{ e.category }}</span></td>
+      <td style="font-size:.82rem;color:var(--accent2);font-weight:500;">{{ e.paid_by_name }}</td>
+      <td style="font-size:.78rem;">
+        {% if sw %}
+          <span style="color:var(--green);">{{ sw|join(', ') }}</span>
+        {% else %}—{% endif %}
+      </td>
+      <td style="font-size:.75rem;color:var(--muted);">
+        {% if not_inc %}
+          {{ not_inc|join(', ') }}
+        {% else %}—{% endif %}
+      </td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(e.amount) }}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--amber);">
+        Rs. {{ each }}<div style="font-size:.68rem;color:var(--muted);">÷{{ total_people }}</div>
+      </td>
+      <td>
+        {% if e.paid_by_uid == current_uid %}
+        <div style="display:flex;gap:.4rem;">
+          <a href="/shared/edit/{{ e.id }}" class="btn btn-sm">Edit</a>
+          <form method="post" action="/shared/delete/{{ e.id }}" onsubmit="return confirm('Delete?')">
+            <button class="btn btn-sm btn-danger" type="submit">Del</button>
+          </form>
+        </div>
+        {% else %}
+        <span style="font-size:.72rem;color:var(--muted);">—</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">No shared expenses yet. <a href="/shared/add">Add one →</a></div>
+  {% endif %}
+</div>
+
+<!-- Splits section -->
+{% if splits_i_owe %}
+<div class="card" style="margin-bottom:1rem;border-color:rgba(248,113,113,.3);">
+  <div class="card-title" style="color:var(--red);margin-bottom:.75rem;">🔴 You Owe (your share of shared expenses)</div>
+  <table>
+    <thead><tr><th>Date</th><th>Expense</th><th>Paid By</th><th style="text-align:right">Your Share</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for s in splits_i_owe %}
+    <tr>
+      <td style="font-size:.78rem;color:var(--muted);">{{ s.exp_date }}</td>
+      <td>{{ s.exp_title }}</td>
+      <td style="color:var(--accent2);">{{ s.paid_by_name }}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--red);font-weight:600;">Rs. {{ "%.0f"|format(s.split_amount) }}</td>
+      <td>{% if s.settled %}<span class="badge badge-fin">Settled ✓</span>{% else %}<span class="badge" style="background:rgba(248,113,113,.15);color:var(--red);">Pending</span>{% endif %}</td>
+      <td>{% if not s.settled %}<form method="post" action="/splits/settle/{{ s.id }}"><button class="btn btn-sm btn-primary" type="submit">Pay ✓</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if splits_to_me %}
+<div class="card" style="border-color:rgba(52,211,153,.3);">
+  <div class="card-title" style="color:var(--green);margin-bottom:.75rem;">🟢 Others Owe You</div>
+  <table>
+    <thead><tr><th>Date</th><th>Expense</th><th>Owed By</th><th style="text-align:right">Their Share</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for s in splits_to_me %}
+    <tr>
+      <td style="font-size:.78rem;color:var(--muted);">{{ s.exp_date }}</td>
+      <td>{{ s.exp_title }}</td>
+      <td style="color:var(--accent2);">{{ s.owed_by_name }}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--green);font-weight:600;">Rs. {{ "%.0f"|format(s.split_amount) }}</td>
+      <td>{% if s.settled %}<span class="badge badge-fin">Settled ✓</span>{% else %}<span class="badge" style="background:rgba(52,211,153,.15);color:var(--green);">Pending</span>{% endif %}</td>
+      <td>{% if not s.settled %}<form method="post" action="/splits/settle/{{ s.id }}"><button class="btn btn-sm" type="submit">Settle ✓</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<script>
+document.querySelectorAll('.day-label').forEach(function(el){
+  var d=new Date(el.dataset.date);
+  el.textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+});
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Add Shared Expense{% endblock %}
+{% block content %}
+<div class="page-header"><h2>🤝 Add Shared Expense</h2><p>Log an expense split between housemates</p></div>
+<div class="card" style="max-width:560px;">
+  <form method="post">
+    <div class="grid g2">
+      <div class="form-group">
+        <label>Title *</label>
+        <input name="title" required placeholder="e.g. Electricity Bill">
+      </div>
+      <div class="form-group">
+        <label>Total Amount (Rs.) *</label>
+        <input name="amount" type="number" min="1" step="1" required placeholder="e.g. 3000" id="amount-input" oninput="calcSplit()">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Category *</label>
+      <input name="category" required placeholder="e.g. Electricity, Food..." list="cat-suggestions">
+      <datalist id="cat-suggestions">
+        <option value="Electricity"><option value="Gas"><option value="Water"><option value="Rent">
+        <option value="Groceries"><option value="Food / Takeout"><option value="Internet">
+        <option value="Transport"><option value="Other">
+      </datalist>
+    </div>
+    <div class="form-group">
+      <label>Date *</label>
+      <input name="date" type="date" value="{{ today }}" required>
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input name="note" placeholder="Any details">
+    </div>
+
+    <div class="form-group">
+      <label style="margin-bottom:.6rem;display:block;">Share With * <span style="color:var(--muted);font-size:.72rem;">(select who splits this bill)</span></label>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.85rem;">
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:.6rem;">You ({{ current_user.display_name }}) are always included as payer.</div>
+        {% for u in all_users %}
+        <label style="display:flex;align-items:center;gap:.6rem;font-size:.85rem;cursor:pointer;padding:.3rem 0;">
+          <input type="checkbox" name="shared_with" value="{{ u.id }}" style="width:auto;" onchange="calcSplit()">
+          <span>{{ u.display_name }} <span style="color:var(--muted);font-size:.75rem;">@{{ u.username }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="split-preview" style="background:var(--surface2);border-radius:6px;padding:.75rem;margin-bottom:1rem;display:none;">
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:.3rem;">Split preview:</div>
+      <div id="split-text" style="font-size:.9rem;font-weight:500;color:var(--green);font-family:'DM Mono',monospace;"></div>
+    </div>
+
+    <div style="display:flex;gap:.75rem;">
+      <button class="btn btn-primary" type="submit">Save Shared Expense</button>
+      <a href="/shared" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+<script>
+function calcSplit(){
+  var amount = parseFloat(document.getElementById('amount-input').value) || 0;
+  var checked = document.querySelectorAll('input[name="shared_with"]:checked').length;
+  var total = checked + 1;
+  var preview = document.getElementById('split-preview');
+  var text = document.getElementById('split-text');
+  if(amount > 0 && checked > 0){
+    preview.style.display = 'block';
+    text.textContent = 'Rs. ' + Math.round(amount/total) + ' each ÷ ' + total + ' people';
+  } else {
+    preview.style.display = 'none';
+  }
+}
+</script>
+{% endblock %}

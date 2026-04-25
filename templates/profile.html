@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-header"><h2>👤 My Profile</h2><p>Update your account settings</p></div>
+
+<div class="grid g2">
+  <div>
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-title" style="margin-bottom:.75rem;">Account Settings</div>
+      <form method="post">
+        <div class="form-group"><label>Username</label><input value="{{ user.username }}" disabled style="opacity:.5;cursor:not-allowed;"></div>
+        <div class="form-group"><label>Display Name *</label><input name="display_name" value="{{ user.display_name }}" required></div>
+        <div class="form-group">
+          <label>Base Monthly Budget (Rs.)</label>
+          <input name="budget_limit" type="number" min="0" step="100" value="{{ user.budget_limit|int }}">
+          <p style="font-size:.72rem;color:var(--muted);margin-top:.25rem;">This is your starting budget. You can add more below.</p>
+        </div>
+        <div class="form-group"><label>New Password</label><input name="new_password" type="password" placeholder="Leave blank to keep current"></div>
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-title" style="margin-bottom:.75rem;">➕ Add Budget</div>
+      <form method="post" action="/budget/add">
+        <div class="grid g2">
+          <div class="form-group">
+            <label>Amount to Add (Rs.)</label>
+            <input name="amount" type="number" min="1" step="100" required placeholder="e.g. 5000">
+          </div>
+          <div class="form-group">
+            <label>Note (optional)</label>
+            <input name="note" placeholder="e.g. Salary received">
+          </div>
+        </div>
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:.5rem;">
+          Base budget: Rs. {{ user.budget_limit|int }} + Added: Rs. {{ total_added|int }} = 
+          <strong style="color:var(--green);">Rs. {{ (user.budget_limit + total_added)|int }}</strong>
+        </div>
+        <button class="btn btn-primary" type="submit">Add Budget</button>
+      </form>
+      {% if budget_additions %}
+      <div style="margin-top:.75rem;border-top:1px solid var(--border);padding-top:.75rem;">
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:.5rem;">Budget addition history:</div>
+        {% for b in budget_additions %}
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;padding:.2rem 0;">
+          <span>{{ b.created_at[:10] }} — {{ b.note or 'Added' }}</span>
+          <span style="font-family:'DM Mono',monospace;color:var(--green);">+Rs. {{ b.amount|int }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(248,113,113,.25);align-self:start;">
+    <div class="card-title" style="margin-bottom:.5rem;color:var(--red);">🔴 Reset All Data</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">
+      This will permanently delete <strong style="color:var(--text);">all expenses, goals, and debts</strong> for all users. 
+      User accounts will be kept. This action cannot be undone.
+    </p>
+    <form method="post" action="/reset" onsubmit="return confirm('Are you absolutely sure? All data will be deleted!')">
+      <div class="form-group">
+        <label style="color:var(--red);">Enter Reset Password *</label>
+        <input name="reset_password" type="password" required placeholder="Enter reset password">
+        <p style="font-size:.72rem;color:var(--muted);margin-top:.25rem;">Password: ask the hostel admin</p>
+      </div>
+      <button class="btn btn-danger" type="submit">Reset All Data</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

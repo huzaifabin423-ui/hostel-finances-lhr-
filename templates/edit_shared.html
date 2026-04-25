@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Edit Shared Expense{% endblock %}
+{% block content %}
+<div class="page-header"><h2>Edit Shared Expense</h2></div>
+<div class="card" style="max-width:560px;">
+  <form method="post">
+    <div class="grid g2">
+      <div class="form-group"><label>Title *</label><input name="title" value="{{ exp.title }}" required></div>
+      <div class="form-group"><label>Amount (Rs.) *</label><input name="amount" type="number" value="{{ exp.amount|int }}" required id="amount-input" oninput="calcSplit()"></div>
+    </div>
+    <div class="form-group">
+      <label>Category *</label>
+      <input name="category" value="{{ exp.category }}" required list="cat-suggestions">
+      <datalist id="cat-suggestions">
+        <option value="Electricity"><option value="Gas"><option value="Water"><option value="Rent">
+        <option value="Groceries"><option value="Food / Takeout"><option value="Internet"><option value="Other">
+      </datalist>
+    </div>
+    <div class="form-group"><label>Date *</label><input name="date" type="date" value="{{ exp.date }}" required></div>
+    <div class="form-group"><label>Note</label><input name="note" value="{{ exp.note }}"></div>
+    <div class="form-group">
+      <label style="margin-bottom:.6rem;display:block;">Share With *</label>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.85rem;">
+        {% for u in all_users %}
+        <label style="display:flex;align-items:center;gap:.6rem;font-size:.85rem;cursor:pointer;padding:.3rem 0;">
+          <input type="checkbox" name="shared_with" value="{{ u.id }}" style="width:auto;" {{ 'checked' if u.id in current_shared }} onchange="calcSplit()">
+          {{ u.display_name }} <span style="color:var(--muted);font-size:.75rem;">@{{ u.username }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div id="split-preview" style="background:var(--surface2);border-radius:6px;padding:.75rem;margin-bottom:1rem;">
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:.3rem;">Split preview:</div>
+      <div id="split-text" style="font-size:.9rem;font-weight:500;color:var(--green);font-family:'DM Mono',monospace;"></div>
+    </div>
+    <div style="display:flex;gap:.75rem;">
+      <button class="btn btn-primary" type="submit">Update</button>
+      <a href="/shared" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+<script>
+function calcSplit(){
+  var amount = parseFloat(document.getElementById('amount-input').value) || 0;
+  var checked = document.querySelectorAll('input[name="shared_with"]:checked').length;
+  var total = checked + 1;
+  document.getElementById('split-text').textContent = amount > 0 && checked > 0 ? 'Rs. ' + Math.round(amount/total) + ' each ÷ ' + total + ' people' : '—';
+}
+calcSplit();
+</script>
+{% endblock %}

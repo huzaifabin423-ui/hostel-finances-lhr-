@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}My Expenses{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+  <div><h2>💸 My Personal Expenses</h2><p>Your private transactions only</p></div>
+  <a href="/expenses/add" class="btn btn-primary">+ Add Expense</a>
+</div>
+
+<div class="card" style="margin-bottom:1rem;">
+  <form method="get" style="display:flex;gap:.75rem;align-items:flex-end;flex-wrap:wrap;">
+    <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+      <label>Filter by Category</label>
+      <input name="category" value="{{ cat }}" placeholder="e.g. Groceries" list="cat-filter">
+      <datalist id="cat-filter">
+        <option value="Groceries"><option value="Food / Takeout"><option value="Rent">
+        <option value="Electricity"><option value="Internet"><option value="Transport">
+        <option value="Software / Apps"><option value="Healthcare"><option value="Other">
+      </datalist>
+    </div>
+    <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+      <label>Filter by Month (YYYY-MM)</label>
+      <input name="month" value="{{ month }}" placeholder="e.g. 2024-06">
+    </div>
+    <button class="btn" type="submit">Apply</button>
+    <a href="/expenses" class="btn">Clear</a>
+  </form>
+</div>
+
+<div class="card">
+{% if expenses %}
+<table>
+  <thead><tr>
+    <th>Date</th><th>Day</th><th>Title</th><th>Category</th><th>Note</th><th style="text-align:right">Amount</th><th>Actions</th>
+  </tr></thead>
+  <tbody>
+  {% for e in expenses %}
+  <tr>
+    <td style="color:var(--muted);font-size:.78rem;white-space:nowrap;">{{ e.date }}</td>
+    <td style="font-size:.75rem;color:var(--muted);"><span class="day-label" data-date="{{ e.date }}"></span></td>
+    <td>
+      {{ e.title }}
+      {% if e.is_edited %}<span class="badge" style="background:rgba(251,191,36,.15);color:var(--amber);font-size:.65rem;">edited</span>{% endif %}
+    </td>
+    <td><span class="badge badge-gen">{{ e.category }}</span></td>
+    <td style="font-size:.75rem;color:var(--muted);">{{ e.note or '—' }}</td>
+    <td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;">Rs. {{ "%.0f"|format(e.amount) }}</td>
+    <td>
+      <div style="display:flex;gap:.4rem;">
+        <a href="/expenses/edit/{{ e.id }}" class="btn btn-sm">Edit</a>
+        <form method="post" action="/expenses/delete/{{ e.id }}" onsubmit="return confirm('Delete?')">
+          <button class="btn btn-sm btn-danger" type="submit">Del</button>
+        </form>
+      </div>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div style="padding:.75rem;text-align:right;border-top:1px solid var(--border);font-size:.85rem;color:var(--muted);">
+  Total: <strong style="color:var(--text);font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(expenses|sum(attribute='amount')) }}</strong>
+</div>
+{% else %}
+<div class="empty">No personal expenses yet. <a href="/expenses/add">Add one →</a></div>
+{% endif %}
+</div>
+<script>
+document.querySelectorAll('.day-label').forEach(function(el){
+  var d=new Date(el.dataset.date);
+  el.textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+});
+</script>
+{% endblock %}
