@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel – Hostel Finance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>🛡️ Admin Control Panel</h2>
+  <p>Full control over all users, expenses and data</p>
+</div>
+
+<!-- ── Stats Row ──────────────────────────────────────────────── -->
+<div class="grid g4" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <div class="card-title">Total Users</div>
+    <div class="stat-val" style="color:var(--accent2);">{{ total_users }}</div>
+    <div style="font-size:.75rem;color:var(--red);margin-top:.25rem;">{{ banned_users }} banned</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Total Expenses</div>
+    <div class="stat-val" style="color:var(--green);">{{ total_expenses }}</div>
+    <div style="font-size:.75rem;color:var(--muted);margin-top:.25rem;">{{ total_shared }} shared</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Total Money Tracked</div>
+    <div class="stat-val" style="color:var(--amber);">Rs. {{ "{:,.0f}".format(total_money) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Unsettled Splits</div>
+    <div class="stat-val" style="color:var(--red);">{{ unsettled_splits }}</div>
+    <div style="font-size:.75rem;color:var(--muted);margin-top:.25rem;">{{ total_debts }} open debts</div>
+  </div>
+</div>
+
+<!-- ── User Management ────────────────────────────────────────── -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div class="card-title" style="margin-bottom:0;">👥 User Management</div>
+    <a href="/admin/expenses" class="btn btn-sm">📋 View All Expenses</a>
+  </div>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>User</th>
+          <th>Username</th>
+          <th>Budget</th>
+          <th>Expenses</th>
+          <th>Total Spent</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in user_stats %}
+        <tr>
+          <td style="color:var(--muted);">{{ u.id }}</td>
+          <td><strong>{{ u.display_name }}</strong></td>
+          <td style="font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);">@{{ u.username }}</td>
+          <td>Rs. {{ "{:,.0f}".format(u.budget_limit) }}</td>
+          <td>{{ u.exp_count }}</td>
+          <td style="font-family:'DM Mono',monospace;">Rs. {{ "{:,.0f}".format(u.exp_total) }}</td>
+
+          <!-- Role Badge -->
+          <td>
+            {% if u.is_admin %}
+              <span class="badge badge-shared">Admin</span>
+            {% else %}
+              <span class="badge badge-gen">User</span>
+            {% endif %}
+          </td>
+
+          <!-- Status Badge -->
+          <td>
+            {% if u.is_banned %}
+              <span class="badge" style="background:rgba(248,113,113,.15);color:var(--red);">Banned</span>
+            {% else %}
+              <span class="badge badge-fin">Active</span>
+            {% endif %}
+          </td>
+
+          <!-- Action Buttons -->
+          <td>
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
+
+              <!-- Ban / Unban -->
+              {% if u.id != session.user_id %}
+                {% if u.is_banned %}
+                  <form method="post" action="/admin/unban/{{ u.id }}">
+                    <button class="btn btn-sm" style="color:var(--green);border-color:rgba(52,211,153,.3);">✅ Unban</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="/admin/ban/{{ u.id }}"
+                        onsubmit="return confirm('Ban {{ u.display_name }}?')">
+                    <button class="btn btn-sm btn-danger">🚫 Ban</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+
+              <!-- Promote / Demote Admin -->
+              {% if u.id != session.user_id %}
+                {% if u.is_admin %}
+                  <form method="post" action="/admin/remove_admin/{{ u.id }}"
+                        onsubmit="return confirm('Remove admin from {{ u.display_name }}?')">
+                    <button class="btn btn-sm" style="color:var(--amber);border-color:rgba(251,191,36,.3);">⬇️ Demote</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="/admin/make_admin/{{ u.id }}"
+                        onsubmit="return confirm('Make {{ u.display_name }} an admin?')">
+                    <button class="btn btn-sm" style="color:var(--accent2);border-color:rgba(167,139,250,.3);">⬆️ Make Admin</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+
+              <!-- Reset User Data -->
+              {% if u.id != session.user_id %}
+                <form method="post" action="/admin/reset_user/{{ u.id }}"
+                      onsubmit="return confirm('Reset ALL data for {{ u.display_name }}? This cannot be undone!')">
+                  <button class="btn btn-sm" style="color:var(--amber);border-color:rgba(251,191,36,.3);">🔄 Reset Data</button>
+                </form>
+              {% endif %}
+
+              <!-- Delete User -->
+              {% if u.id != session.user_id %}
+                <form method="post" action="/admin/delete_user/{{ u.id }}"
+                      onsubmit="return confirm('PERMANENTLY DELETE {{ u.display_name }} and ALL their data?')">
+                  <button class="btn btn-sm btn-danger">🗑️ Delete</button>
+                </form>
+              {% endif %}
+
+              {% if u.id == session.user_id %}
+                <span style="font-size:.75rem;color:var(--muted);">← You</span>
+              {% endif %}
+
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Recent Expenses (All Users) ───────────────────────────── -->
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div class="card-title" style="margin-bottom:0;">💸 Recent Expenses (All Users)</div>
+    <a href="/admin/expenses" class="btn btn-sm btn-primary">View All →</a>
+  </div>
+  {% if recent_expenses %}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>User</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Amount</th>
+          <th>Type</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in recent_expenses %}
+        <tr>
+          <td style="color:var(--muted);font-size:.78rem;">{{ e.date }}</td>
+          <td>
+            <span style="font-size:.78rem;">{{ e.display_name }}</span>
+            <span style="font-size:.7rem;color:var(--muted);"> @{{ e.username }}</span>
+          </td>
+          <td>{{ e.title }}</td>
+          <td>
+            <span class="badge badge-gen">{{ e.category }}</span>
+          </td>
+          <td style="font-family:'DM Mono',monospace;color:var(--green);">
+            Rs. {{ "{:,.0f}".format(e.amount) }}
+          </td>
+          <td>
+            {% if e.is_shared %}
+              <span class="badge badge-shared">Shared</span>
+            {% else %}
+              <span class="badge badge-tech">Personal</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="/admin/delete_expense/{{ e.id }}"
+                  onsubmit="return confirm('Delete this expense?')">
+              <button class="btn btn-sm btn-danger">🗑️</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">No expenses found.</div>
+  {% endif %}
+</div>
+{% endblock %}

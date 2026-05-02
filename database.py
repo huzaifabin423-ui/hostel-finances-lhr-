@@ -17,6 +17,8 @@ def init_db():
             display_name TEXT NOT NULL,
             password_hash TEXT NOT NULL,
             budget_limit REAL DEFAULT 0,
+            is_admin INTEGER DEFAULT 0,
+            is_banned INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS expenses (
@@ -81,17 +83,21 @@ def init_db():
             FOREIGN KEY (owed_by_user_id) REFERENCES users(id)
         );
     ''')
-    for col, tbl, defval in [
-        ("is_edited","expenses","0"),
-        ("is_shared","expenses","0"),
-    ]:
+
+    # Safely add new columns if they don't exist yet (for existing databases)
+    safe_alters = [
+        ("expenses",        "is_edited",  "INTEGER", "0"),
+        ("expenses",        "is_shared",  "INTEGER", "0"),
+        ("users",           "budget_limit","REAL",   "0"),
+        ("users",           "is_admin",   "INTEGER", "0"),
+        ("users",           "is_banned",  "INTEGER", "0"),
+    ]
+    for tbl, col, typ, defval in safe_alters:
         try:
-            db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} INTEGER DEFAULT {defval}")
+            db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ} DEFAULT {defval}")
             db.commit()
-        except: pass
-    try:
-        db.execute("ALTER TABLE users ADD COLUMN budget_limit REAL DEFAULT 0")
-        db.commit()
-    except: pass
+        except:
+            pass
+
     db.commit()
     db.close()

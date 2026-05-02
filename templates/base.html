@@ -89,44 +89,108 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
 {% block extra_head %}{% endblock %}
 </head>
 <body>
+
 {% if session.user_id %}
 <button class="hamburger" onclick="toggleSidebar()">☰</button>
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
 <aside class="sidebar" id="sidebar">
+
   <div class="sidebar-brand">
     <h1>🏠 Hostel Finance</h1>
     <p>Personal expense tracker</p>
   </div>
+
   <div class="sidebar-user">
     <strong>{{ session.display_name }}</strong>
     @{{ session.username }}
+    {% if session.is_admin %}
+    <span style="display:inline-block;margin-top:.3rem;font-size:.68rem;
+                 background:rgba(251,191,36,.15);color:var(--amber);
+                 padding:.15rem .45rem;border-radius:20px;">
+      🛡️ Admin
+    </span>
+    {% endif %}
   </div>
+
   <nav>
-    <a href="/dashboard" class="{{ 'active' if request.path=='/dashboard' else '' }}"><span class="icon">📊</span> Dashboard</a>
-    <a href="/expenses" class="{{ 'active' if '/expenses' in request.path else '' }}"><span class="icon">💸</span> Expenses</a>
-    <a href="/shared" class="{{ 'active' if request.path=='/shared' else '' }}"><span class="icon">🤝</span> Shared</a>
-    <a href="/reports" class="{{ 'active' if request.path=='/reports' else '' }}"><span class="icon">📈</span> Reports</a>
-    <a href="/goals" class="{{ 'active' if request.path=='/goals' else '' }}"><span class="icon">🎯</span> Goals</a>
-    <a href="/debts" class="{{ 'active' if request.path=='/debts' else '' }}"><span class="icon">💳</span> Debts</a>
-    <a href="/universal" class="{{ 'active' if request.path=='/universal' else '' }}"><span class="icon">🌐</span> All Members</a>
-    <a href="/profile" class="{{ 'active' if request.path=='/profile' else '' }}"><span class="icon">👤</span> Profile</a>
+    <a href="/dashboard"
+       class="{{ 'active' if request.path=='/dashboard' else '' }}">
+      <span class="icon">📊</span> Dashboard
+    </a>
+
+    <a href="/expenses"
+       class="{{ 'active' if '/expenses' in request.path else '' }}">
+      <span class="icon">💸</span> Expenses
+    </a>
+
+    <a href="/shared"
+       class="{{ 'active' if request.path=='/shared' else '' }}">
+      <span class="icon">🤝</span> Shared
+    </a>
+
+    <a href="/reports"
+       class="{{ 'active' if request.path=='/reports' else '' }}">
+      <span class="icon">📈</span> Reports
+    </a>
+
+    <a href="/goals"
+       class="{{ 'active' if request.path=='/goals' else '' }}">
+      <span class="icon">🎯</span> Goals
+    </a>
+
+    <a href="/debts"
+       class="{{ 'active' if request.path=='/debts' else '' }}">
+      <span class="icon">💳</span> Debts
+    </a>
+
+    <a href="/universal"
+       class="{{ 'active' if request.path=='/universal' else '' }}">
+      <span class="icon">🌐</span> All Members
+    </a>
+
+    <a href="/profile"
+       class="{{ 'active' if request.path=='/profile' else '' }}">
+      <span class="icon">👤</span> Profile
+    </a>
+
+    {% if session.is_admin %}
+    <!-- Admin link — only visible to admins -->
+    <a href="/admin"
+       class="{{ 'active' if '/admin' in request.path else '' }}"
+       style="color:var(--amber);
+              margin-top:.5rem;
+              border-top:1px solid var(--border);
+              padding-top:.75rem;">
+      <span class="icon">🛡️</span> Admin Panel
+    </a>
+    {% endif %}
   </nav>
+
   <div class="sidebar-footer">
     <a href="/logout">← Log out</a>
   </div>
+
 </aside>
 {% endif %}
+
 <script>
 function toggleSidebar(){
   document.getElementById('sidebar').classList.toggle('open');
   document.getElementById('overlay').classList.toggle('open');
 }
 </script>
+
 <main class="main">
   {% with msgs = get_flashed_messages() %}
-  {% if msgs %}{% for m in msgs %}<div class="alert">{{ m }}</div>{% endfor %}{% endif %}
+  {% if msgs %}
+    {% for m in msgs %}
+      <div class="alert">{{ m }}</div>
+    {% endfor %}
+  {% endif %}
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
+
 </body>
 </html>
