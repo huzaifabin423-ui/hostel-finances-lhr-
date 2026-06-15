@@ -11,14 +11,18 @@
   .stat-val { color: black !important; }
   .card-title { color: #555 !important; }
 }
+.debt-i-owe  { color: var(--red2);   font-size: .78rem; }
+.debt-owe-me { color: var(--green2); font-size: .78rem; }
 </style>
 {% endblock %}
 {% block content %}
-<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+
+<div class="page-header ph-row">
   <div><h2>📈 My Reports</h2><p>Your detailed spending analysis</p></div>
   <button class="btn btn-primary" onclick="window.print()">🖨 Print Report</button>
 </div>
 
+<!-- Summary Cards -->
 <div class="grid g4" style="margin-bottom:1rem;">
   <div class="card">
     <div class="card-title">Total Spent</div>
@@ -38,12 +42,19 @@
   </div>
 </div>
 
+<!-- Monthly Breakdown + By Category -->
 <div class="grid g2" style="margin-bottom:1rem;">
   <div class="card">
     <div class="card-title" style="margin-bottom:.75rem;">Monthly Breakdown</div>
     {% if monthly %}
     <table>
-      <thead><tr><th>Month</th><th style="text-align:center">Entries</th><th style="text-align:right">Total</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th style="text-align:center">Entries</th>
+          <th style="text-align:right">Total</th>
+        </tr>
+      </thead>
       <tbody>
       {% for m in monthly %}
       <tr>
@@ -54,7 +65,9 @@
       {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="empty">No data yet</div>{% endif %}
+    {% else %}
+    <div class="empty">No data yet</div>
+    {% endif %}
   </div>
 
   <div class="card">
@@ -62,7 +75,13 @@
     {% if by_cat %}
     <canvas id="catChart" height="200"></canvas>
     <table style="margin-top:1rem;">
-      <thead><tr><th>Category</th><th style="text-align:center">Entries</th><th style="text-align:right">Total</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th style="text-align:center">Entries</th>
+          <th style="text-align:right">Total</th>
+        </tr>
+      </thead>
       <tbody>
       {% for c in by_cat %}
       <tr>
@@ -73,15 +92,19 @@
       {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="empty">No data yet</div>{% endif %}
+    {% else %}
+    <div class="empty">No data yet</div>
+    {% endif %}
   </div>
 </div>
 
+<!-- Monthly Trend Chart -->
 <div class="card" style="margin-bottom:1rem;">
   <div class="card-title" style="margin-bottom:.75rem;">Monthly Trend Chart</div>
   <canvas id="monthChart" height="100"></canvas>
 </div>
 
+<!-- Debt Log -->
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
     <div class="card-title">Debt Log</div>
@@ -89,31 +112,102 @@
   </div>
   {% if debts %}
   <table>
-    <thead><tr><th>Date</th><th>Person</th><th>Direction</th><th>Note</th><th style="text-align:right">Amount</th><th>Status</th></tr></thead>
+    <thead>
+      <tr>
+        <th>Date</th><th>Person</th><th>Direction</th>
+        <th>Note</th>
+        <th style="text-align:right">Amount</th>
+        <th>Status</th>
+      </tr>
+    </thead>
     <tbody>
     {% for d in debts %}
     <tr>
       <td style="font-size:.78rem;color:var(--muted);">{{ d.created_at[:10] }}</td>
       <td>{{ d.person_name }}</td>
-      <td style="font-size:.78rem;color:{{ 'var(--green)' if d.direction=='i_owe' else 'var(--red)' }}">{{ 'I owe them' if d.direction=='i_owe' else 'They owe me' }}</td>
-      <td style="font-size:.78rem;color:var(--muted)">{{ d.note or '—' }}</td>
+      <td>
+        {# ── Fix: CSS class instead of Jinja2 inside style="color:..." ── #}
+        {% if d.direction == 'i_owe' %}
+          <span class="debt-i-owe">I owe them</span>
+        {% else %}
+          <span class="debt-owe-me">They owe me</span>
+        {% endif %}
+      </td>
+      <td style="font-size:.78rem;color:var(--muted);">{{ d.note or '—' }}</td>
       <td style="text-align:right;font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(d.amount) }}</td>
-      <td><span class="badge {{ 'badge-fin' if d.settled else 'badge-tech' }}">{{ 'Settled' if d.settled else 'Pending' }}</span></td>
+      <td>
+        {% if d.settled %}
+          <span class="badge badge-fin">Settled</span>
+        {% else %}
+          <span class="badge badge-tech">Pending</span>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<div class="empty">No debts logged</div>{% endif %}
+  {% else %}
+  <div class="empty">No debts logged</div>
+  {% endif %}
 </div>
 
+{# ── Pass Jinja2 data safely via JSON script tags (fixes JS linting errors) ── #}
+<script id="reportCatLabels" type="application/json">{{ by_cat|map(attribute='category')|list|tojson }}</script>
+<script id="reportCatValues" type="application/json">{{ by_cat|map(attribute='total')|list|tojson }}</script>
+
 <script>
-const catLabels = {{ by_cat|map(attribute='category')|list|tojson }};
-const catVals = {{ by_cat|map(attribute='total')|list|tojson }};
-if(document.getElementById('catChart') && catLabels.length){
-  new Chart(document.getElementById('catChart'),{type:'doughnut',data:{labels:catLabels,datasets:[{data:catVals,backgroundColor:['#7c6af7','#34d399','#fbbf24','#f87171','#60a5fa','#a78bfa','#34d3d3'],borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#8888a8',font:{family:'DM Sans',size:11}}}},cutout:'60%'}});
-}
-fetch('/api/monthly-data').then(r=>r.json()).then(d=>{
-  new Chart(document.getElementById('monthChart'),{type:'bar',data:{labels:d.map(x=>x.month),datasets:[{data:d.map(x=>x.total),backgroundColor:'rgba(124,106,247,.6)',borderRadius:4,label:'Monthly Spend'}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8888a8',font:{size:10}}},y:{ticks:{color:'#8888a8',callback:v=>'Rs.'+v}}}}});
-});
+  // ── Read chart data from JSON tags (no Jinja2 inside JS) ──
+  var catLabels = JSON.parse(document.getElementById('reportCatLabels').textContent);
+  var catVals   = JSON.parse(document.getElementById('reportCatValues').textContent);
+
+  // ── Category Doughnut Chart ──
+  var catCtx = document.getElementById('catChart');
+  if (catCtx && catLabels.length) {
+    new Chart(catCtx, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catVals,
+          backgroundColor: ['#7c6af7','#34d399','#fbbf24','#f87171','#60a5fa','#a78bfa','#34d3d3'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: {
+          legend: {
+            labels: { color: '#8888a8', font: { family: 'DM Sans', size: 11 } }
+          }
+        },
+        cutout: '60%'
+      }
+    });
+  }
+
+  // ── Monthly Trend Bar Chart ──
+  fetch('/api/monthly-data')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      new Chart(document.getElementById('monthChart'), {
+        type: 'bar',
+        data: {
+          labels: d.map(function(x) { return x.month; }),
+          datasets: [{
+            data: d.map(function(x) { return x.total; }),
+            backgroundColor: 'rgba(124,106,247,.6)',
+            borderRadius: 4,
+            label: 'Monthly Spend'
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#8888a8', font: { size: 10 } } },
+            y: { ticks: { color: '#8888a8', callback: function(v) { return 'Rs.' + v; } } }
+          }
+        }
+      });
+    });
 </script>
+
 {% endblock %}

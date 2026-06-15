@@ -1,12 +1,23 @@
 {% extends 'base.html' %}
 {% block title %}Edit Expense{% endblock %}
 {% block content %}
-<div class="page-header"><h2>Edit Expense</h2></div>
-<div class="card" style="max-width:540px;">
+
+<div class="page-header">
+  <h2>✏️ Edit Expense</h2>
+  <p>Update this transaction's details</p>
+</div>
+
+<div class="card" style="max-width:560px;">
   <form method="post">
     <div class="grid g2">
-      <div class="form-group"><label>Title *</label><input name="title" value="{{ exp.title }}" required></div>
-      <div class="form-group"><label>Amount (Rs.) *</label><input name="amount" type="number" value="{{ exp.amount|int }}" required></div>
+      <div class="form-group">
+        <label>Title *</label>
+        <input name="title" value="{{ exp.title }}" required>
+      </div>
+      <div class="form-group">
+        <label>Amount (Rs.) *</label>
+        <input name="amount" type="number" value="{{ exp.amount|int }}" required>
+      </div>
     </div>
 
     <div class="form-group">
@@ -22,34 +33,21 @@
       </datalist>
     </div>
 
-    <div class="form-group"><label>Date *</label><input name="date" type="date" value="{{ exp.date }}" required></div>
-    <div class="form-group"><label>Note</label><input name="note" value="{{ exp.note }}"></div>
-
     <div class="form-group">
-      <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;margin-bottom:.6rem;">
-        <input name="is_shared" id="is_shared" type="checkbox" style="width:auto;" {{ 'checked' if exp.is_shared }} onchange="toggleSharedWith()">
-        Mark as Shared Expense
-      </label>
-      <div id="shared-with-box" style="display:{{ 'block' if exp.is_shared else 'none' }};background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.85rem;margin-top:.4rem;">
-        <div style="font-size:.78rem;color:var(--muted);margin-bottom:.6rem;">Shared with:</div>
-        {% for u in all_users %}
-        <label style="display:flex;align-items:center;gap:.5rem;font-size:.83rem;cursor:pointer;margin-bottom:.4rem;">
-          <input type="checkbox" name="shared_with" value="{{ u.id }}" style="width:auto;" {{ 'checked' if u.id in current_shared }}>
-          {{ u.display_name }} (@{{ u.username }})
-        </label>
-        {% endfor %}
-      </div>
+      <label>Date *</label>
+      <input name="date" type="date" value="{{ exp.date }}" required>
     </div>
 
-    <div style="display:flex;gap:.75rem;">
-      <button class="btn btn-primary" type="submit">Update</button>
+    <div class="form-group">
+      <label>Note</label>
+      <input name="note" value="{{ exp.note or '' }}" placeholder="Any additional details">
+    </div>
+
+    <div style="display:flex;gap:.75rem;margin-top:.25rem;">
+      <button class="btn btn-primary" type="submit">Update Expense</button>
       <a href="/expenses" class="btn">Cancel</a>
     </div>
   </form>
 </div>
-<script>
-function toggleSharedWith(){
-  document.getElementById('shared-with-box').style.display = document.getElementById('is_shared').checked ? 'block' : 'none';
-}
-</script>
+
 {% endblock %}

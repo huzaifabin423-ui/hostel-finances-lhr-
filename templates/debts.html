@@ -1,7 +1,27 @@
 {% extends 'base.html' %}
 {% block title %}Debts{% endblock %}
 {% block content %}
-<div class="page-header"><h2>💳 Debt Tracker</h2><p>Shared splits + manual debts + net settlements</p></div>
+
+<style>
+  .border-green { border-color: rgba(52,211,153,.3) !important; }
+  .border-red   { border-color: rgba(248,113,113,.3) !important; }
+  .border-amber { border-color: rgba(251,191,36,.3)  !important; }
+  .text-green   { color: var(--green); }
+  .text-red     { color: var(--red); }
+  .text-muted   { color: var(--muted); }
+  .net-card          { background:var(--surface2);border-radius:8px;padding:.85rem 1rem;border:1px solid var(--border); }
+  .net-card.positive { border-color: rgba(52,211,153,.25); }
+  .net-card.negative { border-color: rgba(248,113,113,.25); }
+  .badge-pending-red   { background:rgba(248,113,113,.15); color:var(--red); }
+  .badge-pending-green { background:rgba(52,211,153,.15);  color:var(--green); }
+  .badge-pending-amber { background:rgba(251,191,36,.15);  color:var(--amber); }
+  .mono { font-family:'DM Mono',monospace; }
+</style>
+
+<div class="page-header">
+  <h2>💳 Debt Tracker</h2>
+  <p>Shared splits + manual debts + net settlements</p>
+</div>
 
 <!-- Remaining Balance + Net Summary Cards -->
 <div class="grid g3" style="margin-bottom:1rem;">
@@ -11,15 +31,15 @@
   </div>
   <div class="card">
     <div class="card-title">Total Spent</div>
-    <div class="stat-val" style="font-size:1.4rem;color:var(--red);">Rs. {{ "%.0f"|format(total_spent) }}</div>
+    <div class="stat-val text-red" style="font-size:1.4rem;">Rs. {{ "%.0f"|format(total_spent) }}</div>
   </div>
-  <div class="card" style="border-color:{{ 'rgba(52,211,153,.3)' if remaining >= 0 else 'rgba(248,113,113,.3)' }}">
+  <div class="card {% if remaining >= 0 %}border-green{% else %}border-red{% endif %}">
     <div class="card-title">Remaining Balance</div>
-    <div class="stat-val" style="font-size:1.4rem;color:{{ 'var(--green)' if remaining >= 0 else 'var(--red)' }};">
+    <div class="stat-val {% if remaining >= 0 %}text-green{% else %}text-red{% endif %}" style="font-size:1.4rem;">
       Rs. {{ "%.0f"|format(remaining) }}
     </div>
-    <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem;">
-      {{ 'Budget available' if remaining >= 0 else 'Over budget!' }}
+    <div class="text-muted" style="font-size:.72rem;margin-top:.2rem;">
+      {% if remaining >= 0 %}Budget available{% else %}Over budget!{% endif %}
     </div>
   </div>
 </div>
@@ -29,52 +49,67 @@
   <div class="card-title" style="margin-bottom:.75rem;">⚖️ Net Settlement Summary (who owes who overall)</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;">
     {% for ns in net_settlements %}
-    <div style="background:var(--surface2);border-radius:8px;padding:.85rem 1rem;border:1px solid {{ 'rgba(52,211,153,.25)' if ns.net > 0 else ('rgba(248,113,113,.25)' if ns.net < 0 else 'var(--border)') }};">
+    <div class="net-card {% if ns.net > 0 %}positive{% elif ns.net < 0 %}negative{% endif %}">
       <div style="font-size:.82rem;font-weight:500;margin-bottom:.3rem;">{{ ns.name }}</div>
       {% if ns.net > 0 %}
-        <div style="color:var(--green);font-family:'DM Mono',monospace;font-size:1rem;font-weight:600;">+Rs. {{ "%.0f"|format(ns.net) }}</div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:.1rem;">{{ ns.name }} owes you</div>
+        <div class="text-green mono" style="font-size:1rem;font-weight:600;">+Rs. {{ "%.0f"|format(ns.net) }}</div>
+        <div class="text-muted" style="font-size:.72rem;margin-top:.1rem;">{{ ns.name }} owes you</div>
       {% elif ns.net < 0 %}
-        <div style="color:var(--red);font-family:'DM Mono',monospace;font-size:1rem;font-weight:600;">-Rs. {{ "%.0f"|format(ns.net|abs) }}</div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:.1rem;">You owe {{ ns.name }}</div>
+        <div class="text-red mono" style="font-size:1rem;font-weight:600;">-Rs. {{ "%.0f"|format(ns.net|abs) }}</div>
+        <div class="text-muted" style="font-size:.72rem;margin-top:.1rem;">You owe {{ ns.name }}</div>
       {% else %}
-        <div style="color:var(--muted);font-family:'DM Mono',monospace;font-size:1rem;">Rs. 0</div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:.1rem;">All settled ✓</div>
+        <div class="text-muted mono" style="font-size:1rem;">Rs. 0</div>
+        <div class="text-muted" style="font-size:.72rem;margin-top:.1rem;">All settled ✓</div>
       {% endif %}
     </div>
     {% endfor %}
   </div>
-  <div style="font-size:.72rem;color:var(--muted);margin-top:.6rem;">* Includes manual debts + shared expense splits (unsettled only)</div>
+  <div class="text-muted" style="font-size:.72rem;margin-top:.6rem;">* Includes manual debts + shared expense splits (unsettled only)</div>
 </div>
 
 <!-- Shared Splits I Owe -->
 {% if splits_i_owe %}
-<div class="card" style="margin-bottom:1rem;border-color:rgba(248,113,113,.3);">
-  <div class="card-title" style="color:var(--red);margin-bottom:.75rem;">🔴 You Owe (from shared expenses)</div>
+<div class="card border-red" style="margin-bottom:1rem;">
+  <div class="card-title text-red" style="margin-bottom:.75rem;">🔴 You Owe (from shared expenses)</div>
   <table>
-    <thead><tr>
-      <th>Date</th><th>Expense</th><th>Paid By</th>
-      <th style="text-align:right">Your Share</th><th style="text-align:right">Total Bill</th>
-      <th>Status</th><th>Action</th>
-    </tr></thead>
+    <thead>
+      <tr>
+        <th>Date</th><th>Expense</th><th>Paid By</th>
+        <th style="text-align:right">Your Share</th>
+        <th style="text-align:right">Total Bill</th>
+        <th>Status</th><th>Action</th>
+      </tr>
+    </thead>
     <tbody>
     {% for s in splits_i_owe %}
     <tr>
-      <td style="font-size:.78rem;color:var(--muted);">{{ s.exp_date }}</td>
+      <td class="text-muted" style="font-size:.78rem;">{{ s.exp_date }}</td>
       <td style="font-size:.83rem;">{{ s.exp_title }}</td>
       <td style="color:var(--accent2);">{{ s.paid_by_name }}</td>
-      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--red);font-weight:600;">Rs. {{ "%.0f"|format(s.split_amount) }}</td>
-      <td style="text-align:right;font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);">Rs. {{ "%.0f"|format(s.total_amount) }}</td>
-      <td>{% if s.settled %}<span class="badge badge-fin">Settled ✓</span>{% else %}<span class="badge" style="background:rgba(248,113,113,.15);color:var(--red);">Pending</span>{% endif %}</td>
-      <td>{% if not s.settled %}<form method="post" action="/splits/settle/{{ s.id }}"><button class="btn btn-sm btn-primary" type="submit">Pay ✓</button></form>{% endif %}</td>
+      <td class="text-red mono" style="text-align:right;font-weight:600;">Rs. {{ "%.0f"|format(s.split_amount) }}</td>
+      <td class="text-muted mono" style="text-align:right;font-size:.78rem;">Rs. {{ "%.0f"|format(s.total_amount) }}</td>
+      <td>
+        {% if s.settled %}
+          <span class="badge badge-fin">Settled ✓</span>
+        {% else %}
+          <span class="badge badge-pending-red">Pending</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if not s.settled %}
+        <form method="post" action="/splits/settle/{{ s.id }}">
+          <button class="btn btn-sm btn-primary" type="submit">Pay ✓</button>
+        </form>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% set pending_owe = splits_i_owe|selectattr('settled','equalto',0)|list %}
   {% if pending_owe %}
-  <div style="padding:.6rem 0 0;text-align:right;font-size:.82rem;color:var(--muted);">
-    Pending: <strong style="color:var(--red);font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(pending_owe|sum(attribute='split_amount')) }}</strong>
+  <div style="padding:.6rem 0 0;text-align:right;font-size:.82rem;" class="text-muted">
+    Pending: <strong class="text-red mono">Rs. {{ "%.0f"|format(pending_owe|sum(attribute='split_amount')) }}</strong>
   </div>
   {% endif %}
 </div>
@@ -82,32 +117,47 @@
 
 <!-- Shared Splits Others Owe Me -->
 {% if splits_to_me %}
-<div class="card" style="margin-bottom:1rem;border-color:rgba(52,211,153,.3);">
-  <div class="card-title" style="color:var(--green);margin-bottom:.75rem;">🟢 Others Owe You (from shared expenses)</div>
+<div class="card border-green" style="margin-bottom:1rem;">
+  <div class="card-title text-green" style="margin-bottom:.75rem;">🟢 Others Owe You (from shared expenses)</div>
   <table>
-    <thead><tr>
-      <th>Date</th><th>Expense</th><th>Owed By</th>
-      <th style="text-align:right">Their Share</th><th style="text-align:right">Total Bill</th>
-      <th>Status</th><th>Action</th>
-    </tr></thead>
+    <thead>
+      <tr>
+        <th>Date</th><th>Expense</th><th>Owed By</th>
+        <th style="text-align:right">Their Share</th>
+        <th style="text-align:right">Total Bill</th>
+        <th>Status</th><th>Action</th>
+      </tr>
+    </thead>
     <tbody>
     {% for s in splits_to_me %}
     <tr>
-      <td style="font-size:.78rem;color:var(--muted);">{{ s.exp_date }}</td>
+      <td class="text-muted" style="font-size:.78rem;">{{ s.exp_date }}</td>
       <td style="font-size:.83rem;">{{ s.exp_title }}</td>
       <td style="color:var(--accent2);">{{ s.owed_by_name }}</td>
-      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--green);font-weight:600;">Rs. {{ "%.0f"|format(s.split_amount) }}</td>
-      <td style="text-align:right;font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);">Rs. {{ "%.0f"|format(s.total_amount) }}</td>
-      <td>{% if s.settled %}<span class="badge badge-fin">Settled ✓</span>{% else %}<span class="badge" style="background:rgba(52,211,153,.15);color:var(--green);">Pending</span>{% endif %}</td>
-      <td>{% if not s.settled %}<form method="post" action="/splits/settle/{{ s.id }}"><button class="btn btn-sm" type="submit">Settle ✓</button></form>{% endif %}</td>
+      <td class="text-green mono" style="text-align:right;font-weight:600;">Rs. {{ "%.0f"|format(s.split_amount) }}</td>
+      <td class="text-muted mono" style="text-align:right;font-size:.78rem;">Rs. {{ "%.0f"|format(s.total_amount) }}</td>
+      <td>
+        {% if s.settled %}
+          <span class="badge badge-fin">Settled ✓</span>
+        {% else %}
+          <span class="badge badge-pending-green">Pending</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if not s.settled %}
+        <form method="post" action="/splits/settle/{{ s.id }}">
+          <button class="btn btn-sm" type="submit">Settle ✓</button>
+        </form>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% set pending_tome = splits_to_me|selectattr('settled','equalto',0)|list %}
   {% if pending_tome %}
-  <div style="padding:.6rem 0 0;text-align:right;font-size:.82rem;color:var(--muted);">
-    Pending: <strong style="color:var(--green);font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(pending_tome|sum(attribute='split_amount')) }}</strong>
+  <div style="padding:.6rem 0 0;text-align:right;font-size:.82rem;" class="text-muted">
+    Pending: <strong class="text-green mono">Rs. {{ "%.0f"|format(pending_tome|sum(attribute='split_amount')) }}</strong>
   </div>
   {% endif %}
 </div>
@@ -115,20 +165,26 @@
 
 <!-- Others' entries involving me -->
 {% if others_debts %}
-<div class="card" style="margin-bottom:1rem;border-color:rgba(251,191,36,.3);">
+<div class="card border-amber" style="margin-bottom:1rem;">
   <div class="card-title" style="color:var(--amber);margin-bottom:.75rem;">📋 Manual Entries Involving You (by others)</div>
   {% for d in others_debts %}
   <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border);">
     <div style="flex:1;">
       {% if d.direction == 'they_owe' %}
-        <div style="font-size:.85rem;font-weight:500;"><span style="color:var(--red);">You owe {{ d.from_user }}</span> — Rs. {{ "%.0f"|format(d.amount) }}</div>
-        <div style="font-size:.72rem;color:var(--muted);">{{ d.from_user }} logged: "{{ d.person_name }} owes me"</div>
+        <div style="font-size:.85rem;font-weight:500;">
+          <span class="text-red">You owe {{ d.from_user }}</span> — Rs. {{ "%.0f"|format(d.amount) }}
+        </div>
+        <div class="text-muted" style="font-size:.72rem;">{{ d.from_user }} logged: "{{ d.person_name }} owes me"</div>
       {% else %}
-        <div style="font-size:.85rem;font-weight:500;"><span style="color:var(--green);">{{ d.from_user }} owes you</span> — Rs. {{ "%.0f"|format(d.amount) }}</div>
-        <div style="font-size:.72rem;color:var(--muted);">{{ d.from_user }} logged: "I owe {{ d.person_name }}"</div>
+        <div style="font-size:.85rem;font-weight:500;">
+          <span class="text-green">{{ d.from_user }} owes you</span> — Rs. {{ "%.0f"|format(d.amount) }}
+        </div>
+        <div class="text-muted" style="font-size:.72rem;">{{ d.from_user }} logged: "I owe {{ d.person_name }}"</div>
       {% endif %}
-      {% if d.note %}<div style="font-size:.72rem;color:var(--muted);">Note: {{ d.note }}</div>{% endif %}
-      <div style="font-size:.7rem;color:var(--muted);">{{ d.created_at[:10] }}</div>
+      {% if d.note %}
+        <div class="text-muted" style="font-size:.72rem;">Note: {{ d.note }}</div>
+      {% endif %}
+      <div class="text-muted" style="font-size:.7rem;">{{ d.created_at[:10] }}</div>
     </div>
   </div>
   {% endfor %}
@@ -139,19 +195,31 @@
 <div class="grid g2">
   <div class="card">
     <div class="card-title" style="margin-bottom:.75rem;">➕ Log Manual Debt</div>
-    <p style="font-size:.75rem;color:var(--muted);margin-bottom:.75rem;line-height:1.5;">Use exact display name so the other person sees it on their account.</p>
+    <p class="text-muted" style="font-size:.75rem;margin-bottom:.75rem;line-height:1.5;">
+      Use exact display name so the other person sees it on their account.
+    </p>
     <form method="post">
-      <div class="form-group"><label>Person's Name *</label><input name="person" required placeholder="e.g. Rayan"></div>
+      <div class="form-group">
+        <label>Person's Name *</label>
+        <input name="person" required placeholder="e.g. Rayan">
+      </div>
       <div class="grid g2">
-        <div class="form-group"><label>Amount (Rs.) *</label><input name="amount" type="number" min="1" step="1" required></div>
-        <div class="form-group"><label>Direction *</label>
+        <div class="form-group">
+          <label>Amount (Rs.) *</label>
+          <input name="amount" type="number" min="1" step="1" required>
+        </div>
+        <div class="form-group">
+          <label>Direction *</label>
           <select name="direction" required>
             <option value="i_owe">I owe them</option>
             <option value="they_owe">They owe me</option>
           </select>
         </div>
       </div>
-      <div class="form-group"><label>Note (optional)</label><input name="note" placeholder="e.g. For dinner"></div>
+      <div class="form-group">
+        <label>Note (optional)</label>
+        <input name="note" placeholder="e.g. For dinner">
+      </div>
       <button class="btn btn-primary" type="submit">Log Debt</button>
     </form>
   </div>
@@ -160,22 +228,33 @@
     <div class="card-title" style="margin-bottom:.75rem;">My Manual Debt Log</div>
     {% if debts %}
     <table>
-      <thead><tr><th>Person</th><th>Direction</th><th style="text-align:right">Amount</th><th>Status</th><th>Action</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Person</th><th>Direction</th>
+          <th style="text-align:right">Amount</th>
+          <th>Status</th><th>Action</th>
+        </tr>
+      </thead>
       <tbody>
       {% for d in debts %}
       <tr>
         <td>
           <div style="font-size:.83rem;font-weight:500;">{{ d.person_name }}</div>
-          {% if d.note %}<div style="font-size:.7rem;color:var(--muted)">{{ d.note }}</div>{% endif %}
-          <div style="font-size:.7rem;color:var(--muted);">{{ d.created_at[:10] }}</div>
+          {% if d.note %}
+            <div class="text-muted" style="font-size:.7rem;">{{ d.note }}</div>
+          {% endif %}
+          <div class="text-muted" style="font-size:.7rem;">{{ d.created_at[:10] }}</div>
         </td>
-        <td style="font-size:.75rem;color:{{ 'var(--red)' if d.direction=='i_owe' else 'var(--green)' }}">
-          {{ 'I owe them' if d.direction=='i_owe' else 'They owe me' }}
+        <td style="font-size:.75rem;" class="{% if d.direction=='i_owe' %}text-red{% else %}text-green{% endif %}">
+          {% if d.direction == 'i_owe' %}I owe them{% else %}They owe me{% endif %}
         </td>
-        <td style="text-align:right;font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(d.amount) }}</td>
+        <td class="mono" style="text-align:right;">Rs. {{ "%.0f"|format(d.amount) }}</td>
         <td>
-          {% if d.settled %}<span class="badge badge-fin">Settled ✓</span>
-          {% else %}<span class="badge" style="background:rgba(251,191,36,.15);color:var(--amber);">Pending</span>{% endif %}
+          {% if d.settled %}
+            <span class="badge badge-fin">Settled ✓</span>
+          {% else %}
+            <span class="badge badge-pending-amber">Pending</span>
+          {% endif %}
         </td>
         <td>
           <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
@@ -193,7 +272,10 @@
       {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="empty">No manual debts logged</div>{% endif %}
+    {% else %}
+    <div class="empty">No manual debts logged</div>
+    {% endif %}
   </div>
 </div>
+
 {% endblock %}

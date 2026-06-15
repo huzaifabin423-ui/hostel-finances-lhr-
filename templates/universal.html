@@ -2,25 +2,39 @@
 {% block title %}All Members{% endblock %}
 {% block extra_head %}
 <style>
-@media print{.sidebar,.btn,nav{display:none!important}.main{margin-left:0!important}body{background:white!important;color:black!important}}
+@media print {
+  .sidebar, .btn, nav { display: none !important; }
+  .main { margin-left: 0 !important; }
+  body { background: white !important; color: black !important; }
+}
+.badge-edited {
+  background: rgba(251,191,36,.15);
+  color: var(--amber);
+  font-size: .65rem;
+}
 </style>
 {% endblock %}
 {% block content %}
-<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+
+<div class="page-header ph-row">
   <div><h2>🌐 All Members</h2><p>Universal overview of all housemates</p></div>
   <button class="btn btn-primary" onclick="window.print()">🖨 Print</button>
 </div>
 
+<!-- Members Grid -->
 <div class="grid g3" style="margin-bottom:1rem;">
 {% for m in members %}
 <div class="card">
   <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem;">
-    <div style="width:36px;height:36px;border-radius:50%;background:rgba(124,106,247,.2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;color:var(--accent2);">{{ m.display_name[0].upper() }}</div>
+    <div style="width:36px;height:36px;border-radius:50%;background:rgba(124,106,247,.2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;color:var(--accent2);">
+      {{ m.display_name[0].upper() }}
+    </div>
     <div>
       <div style="font-weight:500;font-size:.9rem;">{{ m.display_name }}</div>
       <div style="font-size:.72rem;color:var(--muted);">@{{ m.username }}</div>
     </div>
   </div>
+
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.75rem;">
     <div style="background:var(--surface2);border-radius:6px;padding:.5rem .75rem;">
       <div style="font-size:.68rem;color:var(--muted);margin-bottom:.1rem;">This Month</div>
@@ -31,11 +45,21 @@
       <div style="font-family:'DM Mono',monospace;font-size:.9rem;font-weight:500;">Rs. {{ "%.0f"|format(m.total) }}</div>
     </div>
   </div>
+
   {% if m.budget > 0 %}
   <div>
-    <div style="font-size:.72rem;color:var(--muted);margin-bottom:.25rem;">Budget: Rs. {{ "%.0f"|format(m.budget) }} — {{ m.pct }}% used</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:.25rem;">
+      Budget: Rs. {{ "%.0f"|format(m.budget) }} — {{ m.pct }}% used
+    </div>
+    {# ── Fix: data-width instead of style="width:{{ m.pct }}%" ── #}
     <div class="progress-bar">
-      <div class="progress-fill {{ 'progress-over' if m.pct>=100 else ('progress-warn' if m.pct>=75 else 'progress-ok') }}" style="width:{{ m.pct }}%"></div>
+      {% if m.pct >= 100 %}
+        <div class="progress-fill progress-over" data-width="{{ m.pct }}"></div>
+      {% elif m.pct >= 75 %}
+        <div class="progress-fill progress-warn" data-width="{{ m.pct }}"></div>
+      {% else %}
+        <div class="progress-fill progress-ok" data-width="{{ m.pct }}"></div>
+      {% endif %}
     </div>
   </div>
   {% endif %}
@@ -43,11 +67,19 @@
 {% endfor %}
 </div>
 
+<!-- Shared Expenses Table -->
 <div class="card" style="margin-bottom:1rem;">
   <div class="card-title" style="margin-bottom:.75rem;">🤝 Shared Expenses — Who Paid & With Whom</div>
   {% if shared_exp %}
   <table>
-    <thead><tr><th>Date</th><th>Day</th><th>Paid By</th><th>Title</th><th>Shared With</th><th>Category</th><th style="text-align:right">Total</th><th style="text-align:right">Each Pays</th></tr></thead>
+    <thead>
+      <tr>
+        <th>Date</th><th>Day</th><th>Paid By</th><th>Title</th>
+        <th>Shared With</th><th>Category</th>
+        <th style="text-align:right">Total</th>
+        <th style="text-align:right">Each Pays</th>
+      </tr>
+    </thead>
     <tbody>
     {% for e in shared_exp %}
     {% set sw_names = sw_shared_map[e.id] %}
@@ -55,9 +87,16 @@
     {% set each = (e.amount / total_people)|round|int %}
     <tr>
       <td style="font-size:.78rem;color:var(--muted);">{{ e.date }}</td>
-      <td style="font-size:.75rem;color:var(--muted);"><span class="day-label" data-date="{{ e.date }}"></span></td>
+      <td style="font-size:.75rem;color:var(--muted);">
+        <span class="day-label" data-date="{{ e.date }}"></span>
+      </td>
       <td style="font-size:.82rem;font-weight:500;">{{ e.display_name }}</td>
-      <td>{{ e.title }}{% if e.is_edited %} <span class="badge" style="background:rgba(251,191,36,.15);color:var(--amber);font-size:.65rem;">edited</span>{% endif %}</td>
+      <td>
+        {{ e.title }}
+        {% if e.is_edited %}
+          <span class="badge badge-edited">edited</span>
+        {% endif %}
+      </td>
       <td style="font-size:.78rem;">
         {% if sw_names %}
           <span class="badge badge-shared">{{ sw_names|join(', ') }}</span>
@@ -73,26 +112,44 @@
   <div style="padding:.75rem 0 0;text-align:right;font-size:.82rem;color:var(--muted);">
     Total shared: <strong style="color:var(--text);font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(total_shared) }}</strong>
   </div>
-  {% else %}<div class="empty">No shared expenses yet</div>{% endif %}
+  {% else %}
+  <div class="empty">No shared expenses yet</div>
+  {% endif %}
 </div>
 
+<!-- Recent Activity Table -->
 <div class="card">
   <div class="card-title" style="margin-bottom:.75rem;">📋 Recent Activity (All Members)</div>
   {% if all_recent %}
   <table>
-    <thead><tr><th>Date</th><th>Day</th><th>Member</th><th>Title</th><th>Category</th><th>Shared With</th><th style="text-align:right">Amount</th></tr></thead>
+    <thead>
+      <tr>
+        <th>Date</th><th>Day</th><th>Member</th><th>Title</th>
+        <th>Category</th><th>Shared With</th>
+        <th style="text-align:right">Amount</th>
+      </tr>
+    </thead>
     <tbody>
     {% for e in all_recent %}
     <tr>
       <td style="font-size:.78rem;color:var(--muted);">{{ e.date }}</td>
-      <td style="font-size:.75rem;color:var(--muted);"><span class="day-label" data-date="{{ e.date }}"></span></td>
+      <td style="font-size:.75rem;color:var(--muted);">
+        <span class="day-label" data-date="{{ e.date }}"></span>
+      </td>
       <td style="font-size:.82rem;">{{ e.display_name }}</td>
-      <td>{{ e.title }}{% if e.is_edited %} <span class="badge" style="background:rgba(251,191,36,.15);color:var(--amber);font-size:.65rem;">edited</span>{% endif %}</td>
+      <td>
+        {{ e.title }}
+        {% if e.is_edited %}
+          <span class="badge badge-edited">edited</span>
+        {% endif %}
+      </td>
       <td><span class="badge badge-gen">{{ e.category }}</span></td>
       <td style="font-size:.75rem;color:var(--muted);">
         {% set sw = sw_map[e.id] %}
-        {% if e.is_shared and sw %}{{ sw|join(', ') }}
-        {% elif e.is_shared %}<span class="badge badge-shared">Shared</span>
+        {% if e.is_shared and sw %}
+          {{ sw|join(', ') }}
+        {% elif e.is_shared %}
+          <span class="badge badge-shared">Shared</span>
         {% else %}—{% endif %}
       </td>
       <td style="text-align:right;font-family:'DM Mono',monospace;font-size:.83rem;">Rs. {{ "%.0f"|format(e.amount) }}</td>
@@ -100,13 +157,22 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<div class="empty">No activity yet</div>{% endif %}
+  {% else %}
+  <div class="empty">No activity yet</div>
+  {% endif %}
 </div>
 
 <script>
-document.querySelectorAll('.day-label').forEach(function(el){
-  var d=new Date(el.dataset.date);
-  el.textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
-});
+  // ── Apply progress bar widths via JS (fixes VS Code CSS linting error) ──
+  document.querySelectorAll('[data-width]').forEach(function(el) {
+    el.style.width = Math.min(parseFloat(el.getAttribute('data-width')), 100) + '%';
+  });
+
+  // ── Show day name from date ──
+  document.querySelectorAll('.day-label').forEach(function(el) {
+    var d = new Date(el.dataset.date);
+    el.textContent = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+  });
 </script>
+
 {% endblock %}

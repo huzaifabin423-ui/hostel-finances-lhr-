@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Pay Debts{% endblock %}
+{% block content %}
+
+<style>
+  .net-card          { background:var(--surface2);border-radius:8px;padding:.85rem 1rem;border:1px solid var(--border); }
+  .net-card.positive { border-color: rgba(52,211,153,.25); }
+  .net-card.negative { border-color: rgba(248,113,113,.25); }
+  .mono { font-family:'DM Mono',monospace; }
+</style>
+
+<div class="page-header">
+  <div class="ph-row">
+    <div>
+      <h2>💰 Pay Debts</h2>
+      <p>Record a payment — the Net Settlement Summary updates immediately</p>
+    </div>
+    <a href="/debts" class="btn">← Back to Debts</a>
+  </div>
+</div>
+
+<!-- Net Settlement Summary -->
+<div class="card" style="margin-bottom:1rem;">
+  <div class="card-title" style="margin-bottom:.75rem;">⚖️ Net Settlement Summary (after payments)</div>
+  {% if net_settlements %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;">
+    {% for ns in net_settlements %}
+    <div class="net-card {% if ns.net > 0 %}positive{% elif ns.net < 0 %}negative{% endif %}">
+      <div style="font-size:.82rem;font-weight:500;margin-bottom:.3rem;">{{ ns.name }}</div>
+      {% if ns.net > 0 %}
+        <div class="text-green mono" style="font-size:1rem;font-weight:600;">+Rs. {{ "%.0f"|format(ns.net) }}</div>
+        <div class="text-muted" style="font-size:.72rem;margin-top:.1rem;">{{ ns.name }} owes you</div>
+      {% elif ns.net < 0 %}
+        <div class="text-red mono" style="font-size:1rem;font-weight:600;">-Rs. {{ "%.0f"|format(ns.net|abs) }}</div>
+        <div class="text-muted" style="font-size:.72rem;margin-top:.1rem;">You owe {{ ns.name }}</div>
+      {% else %}
+        <div class="text-muted mono" style="font-size:1rem;">Rs. 0</div>
+        <div class="text-muted" style="font-size:.72rem;margin-top:.1rem;">All settled ✓</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">No other members found.</div>
+  {% endif %}
+  <div class="text-muted" style="font-size:.72rem;margin-top:.6rem;">* Includes manual debts + shared expense splits + settlement payments</div>
+</div>
+
+<!-- Pay Form + Recent Payments -->
+<div class="grid g2">
+
+  <!-- Pay Form -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.75rem;">💸 I Paid</div>
+    {% if people_i_owe %}
+    <p class="text-muted" style="font-size:.75rem;margin-bottom:.75rem;line-height:1.5;">
+      Enter a partial or full payment. Amount cannot exceed what you currently owe.
+    </p>
+    <form method="post">
+      <div class="form-group">
+        <label>Pay To *</label>
+        <select name="to_user_id" required>
+          <option value="">— select person —</option>
+          {% for ns in people_i_owe %}
+          <option value="{{ ns.id }}">{{ ns.name }} &nbsp;(you owe Rs. {{ "%.0f"|format(ns.net|abs) }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount (Rs.) *</label>
+        <input name="amount" type="number" min="1" step="1" required placeholder="e.g. 500">
+      </div>
+      <div class="form-group">
+        <label>Note (optional)</label>
+        <input name="note" placeholder="e.g. Paid via Easypaisa">
+      </div>
+      <button class="btn btn-primary" type="submit">Record Payment</button>
+    </form>
+    {% else %}
+    <div class="empty" style="padding:2rem 1rem;">
+      <div style="font-size:1.5rem;margin-bottom:.5rem;">✅</div>
+      You don't owe anyone right now.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Payments -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.75rem;">🕒 My Recent Payments</div>
+    {% if recent_payments %}
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Paid To</th>
+          <th style="text-align:right">Amount</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in recent_payments %}
+      <tr>
+        <td class="text-muted" style="font-size:.78rem;">{{ p.created_at[:10] }}</td>
+        <td style="color:var(--accent2);">{{ p.to_name }}</td>
+        <td class="text-green mono" style="text-align:right;font-weight:600;">Rs. {{ "%.0f"|format(p.amount) }}</td>
+        <td class="text-muted" style="font-size:.78rem;">{{ p.note or '—' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No payments recorded yet</div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

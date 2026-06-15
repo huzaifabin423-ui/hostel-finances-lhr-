@@ -37,6 +37,55 @@ def create_splits(db, expense_id, paid_by_uid, amount, shared_user_ids):
                 (expense_id, paid_by_uid, uid, each)
             )
 
+def build_net_settlements(db, uid):
+    """Return net balance list for uid vs every other user, payment-aware."""
+    user        = db.execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
+    my_name     = user['display_name'].lower()
+    my_username = user['username'].lower()
+    result      = []
+    for u2 in db.execute('SELECT * FROM users WHERE id!=?', (uid,)).fetchall():
+        uname = u2['display_name'].lower()
+        i_owe_them = db.execute(
+            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND LOWER(person_name)=? AND direction='i_owe' AND settled=0",
+            (uid, uname)
+        ).fetchone()['s']
+        they_owe_me = db.execute(
+            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND LOWER(person_name)=? AND direction='they_owe' AND settled=0",
+            (uid, uname)
+        ).fetchone()['s']
+        they_said_i_owe = db.execute(
+            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND (LOWER(person_name)=? OR LOWER(person_name)=?) AND direction='they_owe' AND settled=0",
+            (u2['id'], my_name, my_username)
+        ).fetchone()['s']
+        they_said_they_owe = db.execute(
+            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND (LOWER(person_name)=? OR LOWER(person_name)=?) AND direction='i_owe' AND settled=0",
+            (u2['id'], my_name, my_username)
+        ).fetchone()['s']
+        splits_net_to_me = db.execute(
+            '''SELECT COALESCE(SUM(ss.split_amount),0) as s FROM shared_splits ss
+               JOIN expenses e ON ss.expense_id=e.id
+               WHERE ss.paid_by_user_id=? AND ss.owed_by_user_id=? AND ss.settled=0''',
+            (uid, u2['id'])
+        ).fetchone()['s']
+        splits_net_i_owe = db.execute(
+            '''SELECT COALESCE(SUM(ss.split_amount),0) as s FROM shared_splits ss
+               JOIN expenses e ON ss.expense_id=e.id
+               WHERE ss.paid_by_user_id=? AND ss.owed_by_user_id=? AND ss.settled=0''',
+            (u2['id'], uid)
+        ).fetchone()['s']
+        payments_i_made = db.execute(
+            'SELECT COALESCE(SUM(amount),0) as s FROM settlement_payments WHERE from_user_id=? AND to_user_id=?',
+            (uid, u2['id'])
+        ).fetchone()['s']
+        payments_they_made = db.execute(
+            'SELECT COALESCE(SUM(amount),0) as s FROM settlement_payments WHERE from_user_id=? AND to_user_id=?',
+            (u2['id'], uid)
+        ).fetchone()['s']
+        net = (they_owe_me + they_said_they_owe + splits_net_to_me) - (i_owe_them + they_said_i_owe + splits_net_i_owe)
+        net += payments_i_made - payments_they_made
+        result.append({'id': u2['id'], 'name': u2['display_name'], 'net': round(net, 2)})
+    return result
+
 # ── Admin Decorator ───────────────────────────────────────────────────────────
 
 def admin_required(f):
@@ -510,40 +559,7 @@ def debts():
     total_budget     = (user['budget_limit'] or 0) + budget_additions
     total_spent      = db.execute('SELECT COALESCE(SUM(amount),0) as s FROM expenses WHERE user_id=?', (uid,)).fetchone()['s']
     remaining        = total_budget - total_spent
-    all_users_list   = db.execute('SELECT * FROM users WHERE id!=?', (uid,)).fetchall()
-    net_settlements  = []
-    for u2 in all_users_list:
-        uname = u2['display_name'].lower()
-        i_owe_them = db.execute(
-            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND LOWER(person_name)=? AND direction='i_owe' AND settled=0",
-            (uid, uname)
-        ).fetchone()['s']
-        they_owe_me = db.execute(
-            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND LOWER(person_name)=? AND direction='they_owe' AND settled=0",
-            (uid, uname)
-        ).fetchone()['s']
-        they_said_i_owe = db.execute(
-            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND (LOWER(person_name)=? OR LOWER(person_name)=?) AND direction='they_owe' AND settled=0",
-            (u2['id'], my_name, my_username)
-        ).fetchone()['s']
-        they_said_they_owe = db.execute(
-            "SELECT COALESCE(SUM(amount),0) as s FROM debts WHERE user_id=? AND (LOWER(person_name)=? OR LOWER(person_name)=?) AND direction='i_owe' AND settled=0",
-            (u2['id'], my_name, my_username)
-        ).fetchone()['s']
-        splits_net_to_me = db.execute(
-            '''SELECT COALESCE(SUM(ss.split_amount),0) as s FROM shared_splits ss
-               JOIN expenses e ON ss.expense_id=e.id
-               WHERE ss.paid_by_user_id=? AND ss.owed_by_user_id=? AND ss.settled=0''',
-            (uid, u2['id'])
-        ).fetchone()['s']
-        splits_net_i_owe = db.execute(
-            '''SELECT COALESCE(SUM(ss.split_amount),0) as s FROM shared_splits ss
-               JOIN expenses e ON ss.expense_id=e.id
-               WHERE ss.paid_by_user_id=? AND ss.owed_by_user_id=? AND ss.settled=0''',
-            (u2['id'], uid)
-        ).fetchone()['s']
-        net = (they_owe_me + they_said_they_owe + splits_net_to_me) - (i_owe_them + they_said_i_owe + splits_net_i_owe)
-        net_settlements.append({'name': u2['display_name'], 'net': round(net, 2)})
+    net_settlements = build_net_settlements(db, uid)
     return render_template('debts.html',
         debts=all_debts, others_debts=others_debts,
         splits_to_me=splits_to_me, splits_i_owe=splits_i_owe,
@@ -568,6 +584,50 @@ def delete_debt(did):
     db.commit()
     flash('Debt deleted.')
     return redirect(url_for('debts'))
+
+# ── Pay Debts ─────────────────────────────────────────────────────────────────
+
+@app.route('/pay-debts', methods=['GET', 'POST'])
+def pay_debts():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    db  = get_db()
+    uid = session['user_id']
+    net_settlements = build_net_settlements(db, uid)
+    people_i_owe    = [ns for ns in net_settlements if ns['net'] < 0]
+    if request.method == 'POST':
+        to_user_id = int(request.form['to_user_id'])
+        amount     = float(request.form['amount'])
+        note       = request.form.get('note', '').strip()
+        target     = next((ns for ns in net_settlements if ns['id'] == to_user_id), None)
+        if not target or target['net'] >= 0:
+            flash('You do not owe this person.')
+            return redirect(url_for('pay_debts'))
+        if amount <= 0:
+            flash('Amount must be greater than 0.')
+            return redirect(url_for('pay_debts'))
+        if amount > abs(target['net']):
+            flash(f"Cannot pay more than you owe: Rs. {abs(target['net']):.0f}")
+            return redirect(url_for('pay_debts'))
+        db.execute(
+            'INSERT INTO settlement_payments (from_user_id, to_user_id, amount, note) VALUES (?,?,?,?)',
+            (uid, to_user_id, amount, note)
+        )
+        db.commit()
+        flash(f"Payment of Rs. {amount:.0f} to {target['name']} recorded. Balance updated.")
+        return redirect(url_for('pay_debts'))
+    recent_payments = db.execute(
+        '''SELECT sp.*, u.display_name as to_name
+           FROM settlement_payments sp
+           JOIN users u ON sp.to_user_id=u.id
+           WHERE sp.from_user_id=?
+           ORDER BY sp.created_at DESC LIMIT 10''',
+        (uid,)
+    ).fetchall()
+    return render_template('pay_debts.html',
+        net_settlements=net_settlements,
+        people_i_owe=people_i_owe,
+        recent_payments=recent_payments)
 
 # ── Profile ───────────────────────────────────────────────────────────────────
 

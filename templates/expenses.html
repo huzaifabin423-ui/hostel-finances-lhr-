@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}My Expenses{% endblock %}
 {% block content %}
-<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+<div class="page-header ph-row">
   <div><h2>💸 My Personal Expenses</h2><p>Your private transactions only</p></div>
   <a href="/expenses/add" class="btn btn-primary">+ Add Expense</a>
 </div>
@@ -56,8 +56,8 @@
   {% endfor %}
   </tbody>
 </table>
-<div style="padding:.75rem;text-align:right;border-top:1px solid var(--border);font-size:.85rem;color:var(--muted);">
-  Total: <strong style="color:var(--text);font-family:'DM Mono',monospace;">Rs. {{ "%.0f"|format(expenses|sum(attribute='amount')) }}</strong>
+<div style="padding:.75rem .85rem;text-align:right;border-top:1px solid var(--border);font-size:.82rem;color:var(--muted);background:rgba(124,106,247,.025);border-radius:0 0 var(--r) var(--r);">
+  {{ expenses|length }} transaction(s) &nbsp;·&nbsp; Total: <strong style="color:#fff;font-family:'DM Mono',monospace;font-size:.9rem;">Rs. {{ "%.0f"|format(expenses|sum(attribute='amount')) }}</strong>
 </div>
 {% else %}
 <div class="empty">No personal expenses yet. <a href="/expenses/add">Add one →</a></div>

@@ -3,37 +3,152 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Login – Hostel Finance</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>Sign In – Hostel Finance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-:root{--bg:#0f0f13;--surface:#16161e;--surface2:#1e1e2a;--border:#2a2a38;--text:#e8e8f0;--muted:#8888a8;--accent:#7c6af7;--accent2:#a78bfa;}
-body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;}
-.box{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:2rem;}
-h1{font-size:1.3rem;font-weight:600;margin-bottom:.25rem;}
-p.sub{color:var(--muted);font-size:.82rem;margin-bottom:1.75rem;}
+:root{
+  --bg:#07070f;--surface:#0d0d1a;--surface2:#121220;--surface3:#181828;
+  --border:#1c1c30;--border2:#242438;
+  --text:#e4e4f0;--text2:#c0c0d8;--muted:#6060a0;--muted2:#404068;
+  --accent:#7c6af7;--accent2:#a78bfa;--accent3:#c4b5fd;
+  --red2:#f87171;
+}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:1.25rem;
+  position:relative;overflow:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse at 15% 50%, rgba(124,106,247,.13) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 15%, rgba(59,130,246,.07) 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 90%, rgba(124,106,247,.06) 0%, transparent 50%);
+  pointer-events:none;
+}
+.dots{
+  position:fixed;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:28px 28px;
+  pointer-events:none;
+  mask-image:radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%);
+}
+.box{
+  width:100%;max-width:400px;
+  background:rgba(13,13,26,.96);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  padding:2.5rem 2rem 2rem;
+  position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(124,106,247,.08),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.box::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(124,106,247,.4),transparent);
+  border-radius:16px 16px 0 0;
+}
+.brand{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;}
+.brand-icon{
+  width:42px;height:42px;
+  background:linear-gradient(135deg,var(--accent),#5c4ee8);
+  border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.25rem;
+  box-shadow:0 4px 16px rgba(124,106,247,.45);
+  flex-shrink:0;
+}
+.brand h1{font-size:1.15rem;font-weight:700;color:#fff;letter-spacing:-.02em;}
+.brand p{font-size:.72rem;color:var(--muted);margin-top:.08rem;}
+.section-label{
+  font-size:.78rem;color:var(--muted);
+  margin-bottom:1.4rem;
+  padding-bottom:1.1rem;
+  border-bottom:1px solid var(--border);
+  font-weight:400;
+}
 .form-group{margin-bottom:1rem;}
-label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.3rem;}
-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.6rem .85rem;color:var(--text);font-family:inherit;font-size:.85rem;}
-input:focus{outline:none;border-color:var(--accent);}
-.btn{width:100%;padding:.7rem;background:var(--accent);border:none;border-radius:6px;color:#fff;font-family:inherit;font-size:.88rem;font-weight:500;cursor:pointer;margin-top:.5rem;}
-.btn:hover{background:var(--accent2);}
-.link{text-align:center;margin-top:1rem;font-size:.8rem;color:var(--muted);}
-.link a{color:var(--accent2);}
-.alert{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:#f87171;padding:.65rem .85rem;border-radius:6px;font-size:.8rem;margin-bottom:1rem;}
+label{
+  display:block;font-size:.73rem;font-weight:500;
+  color:var(--muted);margin-bottom:.33rem;
+  letter-spacing:.025em;
+}
+input{
+  width:100%;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:.68rem .92rem;
+  color:var(--text);font-family:inherit;font-size:.87rem;
+  transition:all .15s;outline:none;
+}
+input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(124,106,247,.15);
+  background:var(--surface3);
+}
+input::placeholder{color:var(--muted2);}
+.btn-submit{
+  width:100%;padding:.78rem;
+  background:linear-gradient(135deg,var(--accent),#5c4ee8);
+  border:none;border-radius:8px;color:#fff;
+  font-family:inherit;font-size:.87rem;font-weight:600;
+  cursor:pointer;margin-top:.75rem;
+  box-shadow:0 3px 14px rgba(124,106,247,.4);
+  transition:all .18s;letter-spacing:.01em;
+}
+.btn-submit:hover{
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  box-shadow:0 5px 20px rgba(124,106,247,.55);
+  transform:translateY(-1px);
+}
+.btn-submit:active{transform:scale(.985);}
+.footer-link{
+  text-align:center;margin-top:1.25rem;
+  font-size:.78rem;color:var(--muted);
+}
+.footer-link a{color:var(--accent2);font-weight:500;}
+.footer-link a:hover{color:var(--accent3);text-decoration:underline;}
+.alert{
+  background:rgba(239,68,68,.08);
+  border:1px solid rgba(239,68,68,.2);
+  color:var(--red2);
+  padding:.68rem .9rem;border-radius:7px;
+  font-size:.78rem;margin-bottom:1rem;
+  display:flex;align-items:center;gap:.4rem;
+}
+.alert::before{content:'⚠️';font-size:.85rem;}
 </style>
 </head>
 <body>
+<div class="dots"></div>
 <div class="box">
-  <h1>🏠 Hostel Finance</h1>
-  <p class="sub">Sign in to your account</p>
+  <div class="brand">
+    <div class="brand-icon">🏠</div>
+    <div>
+      <h1>Hostel Finance</h1>
+      <p>Personal expense tracker</p>
+    </div>
+  </div>
+  <p class="section-label">Sign in to your account</p>
   {% with msgs = get_flashed_messages() %}{% if msgs %}{% for m in msgs %}<div class="alert">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
   <form method="post">
-    <div class="form-group"><label>Username</label><input name="username" required autofocus></div>
-    <div class="form-group"><label>Password</label><input name="password" type="password" required></div>
-    <button class="btn" type="submit">Sign in</button>
+    <div class="form-group">
+      <label>Username</label>
+      <input name="username" required autofocus placeholder="your_username">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input name="password" type="password" required placeholder="••••••••">
+    </div>
+    <button class="btn-submit" type="submit">Sign in →</button>
   </form>
-  <div class="link">No account? <a href="/register">Register here</a></div>
+  <div class="footer-link">No account? <a href="/register">Create one here</a></div>
 </div>
 </body>
 </html>

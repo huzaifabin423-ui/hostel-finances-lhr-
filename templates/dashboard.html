@@ -2,109 +2,228 @@
 {% block title %}Dashboard{% endblock %}
 {% block extra_head %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:1.25rem;position:relative;overflow:hidden;transition:all .2s;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.4);}
+.stat-card .sc-icon{
+  position:absolute;top:1rem;right:1rem;
+  width:36px;height:36px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;
+}
+.sc-purple .sc-icon{background:rgba(124,106,247,.15);}
+.sc-green .sc-icon{background:rgba(16,185,129,.15);}
+.sc-amber .sc-icon{background:rgba(245,158,11,.15);}
+.sc-blue .sc-icon{background:rgba(59,130,246,.15);}
+.sc-stripe{
+  position:absolute;bottom:0;left:0;right:0;height:3px;
+}
+.sc-purple .sc-stripe{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.sc-green .sc-stripe{background:linear-gradient(90deg,var(--green),var(--green2));}
+.sc-amber .sc-stripe{background:linear-gradient(90deg,var(--amber),var(--amber2));}
+.sc-blue .sc-stripe{background:linear-gradient(90deg,var(--blue),var(--blue2));}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;}
+.recent-row{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border);}
+.recent-row:last-child{border-bottom:none;}
+.recent-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+</style>
 {% endblock %}
 {% block content %}
+
 <div class="page-header">
   <h2>Welcome back, {{ session.display_name }} 👋</h2>
-  <p>Here's your financial snapshot</p>
+  <p>Here's your financial snapshot for today</p>
 </div>
 
 {% if budget_limit > 0 %}
-<div class="card" style="margin-bottom:1rem;">
-  <div class="card-title">Monthly Budget — Rs. {{ "%.0f"|format(total_month) }} / Rs. {{ "%.0f"|format(budget_limit) }}</div>
-  <div class="progress-bar">
-    <div class="progress-fill {{ 'progress-over' if budget_used_pct>=100 else ('progress-warn' if budget_used_pct>=75 else 'progress-ok') }}" style="width:{{ budget_used_pct }}%"></div>
+<div class="card section-gap" style="margin-bottom:1rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+    <div class="card-title" style="margin-bottom:0;">Monthly Budget</div>
+    <span style="font-size:.78rem;color:var(--muted);font-family:'DM Mono',monospace;">
+      Rs. {{ "%.0f"|format(total_month) }} / Rs. {{ "%.0f"|format(budget_limit) }}
+    </span>
   </div>
-  <p style="font-size:.78rem;color:var(--muted);margin-top:.4rem;">
-    {% if budget_used_pct >= 100 %}<span style="color:var(--red);">⚠ Budget exceeded!</span>
-    {% elif budget_used_pct >= 75 %}<span style="color:var(--amber);">⚡ Approaching limit ({{ budget_used_pct }}% used)</span>
-    {% else %}{{ budget_used_pct }}% used — you're on track ✓{% endif %}
+  <div class="progress-bar">
+    {% if budget_used_pct >= 100 %}
+      <div class="progress-fill progress-over" data-width="{{ budget_used_pct }}"></div>
+    {% elif budget_used_pct >= 75 %}
+      <div class="progress-fill progress-warn" data-width="{{ budget_used_pct }}"></div>
+    {% else %}
+      <div class="progress-fill progress-ok" data-width="{{ budget_used_pct }}"></div>
+    {% endif %}
+  </div>
+  <p style="font-size:.74rem;color:var(--muted);margin-top:.4rem;">
+    {% if budget_used_pct >= 100 %}
+      <span style="color:var(--red2);">⚠ Budget exceeded! You're over by Rs. {{ "%.0f"|format(total_month - budget_limit) }}</span>
+    {% elif budget_used_pct >= 75 %}
+      <span style="color:var(--amber2);">⚡ {{ budget_used_pct }}% used — approaching limit</span>
+    {% else %}
+      <span style="color:var(--green2);">✓ {{ budget_used_pct }}% used — you're on track</span>
+    {% endif %}
   </p>
 </div>
 {% endif %}
 
+<!-- Stat Cards -->
 <div class="grid g4" style="margin-bottom:1rem;">
-  <div class="card">
-    <div class="card-title">Total Spent (All Time)</div>
-    <div class="stat-val">Rs. {{ "%.0f"|format(total_all) }}</div>
+  <div class="stat-card sc-purple">
+    <div class="sc-icon">💸</div>
+    <div class="card-title">Total Spent</div>
+    <div class="stat-val sv-accent">Rs. {{ "%.0f"|format(total_all) }}</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-top:.3rem;">All time</div>
+    <div class="sc-stripe"></div>
   </div>
-  <div class="card">
+  <div class="stat-card sc-green">
+    <div class="sc-icon">📅</div>
     <div class="card-title">This Month</div>
-    <div class="stat-val">Rs. {{ "%.0f"|format(total_month) }}</div>
+    <div class="stat-val sv-green">Rs. {{ "%.0f"|format(total_month) }}</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-top:.3rem;">Current month</div>
+    <div class="sc-stripe"></div>
   </div>
-  <div class="card">
+  <div class="stat-card sc-amber">
+    <div class="sc-icon">🎯</div>
     <div class="card-title">Active Goals</div>
-    <div class="stat-val">{{ savings_goals|length }}</div>
+    <div class="stat-val sv-amber">{{ savings_goals|length }}</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-top:.3rem;">Saving targets</div>
+    <div class="sc-stripe"></div>
   </div>
-  <div class="card">
-    <div class="card-title">Categories Used</div>
-    <div class="stat-val">{{ by_category|length }}</div>
+  <div class="stat-card sc-blue">
+    <div class="sc-icon">📂</div>
+    <div class="card-title">Categories</div>
+    <div class="stat-val" style="color:var(--blue2);">{{ by_category|length }}</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-top:.3rem;">Expense types</div>
+    <div class="sc-stripe"></div>
   </div>
 </div>
 
+<!-- Charts -->
 <div class="grid g2" style="margin-bottom:1rem;">
   <div class="card">
-    <div class="card-title">Spending by Category</div>
+    <div class="card-title" style="margin-bottom:.75rem;">Spending by Category</div>
     {% if by_category %}
-    <canvas id="catChart" height="180"></canvas>
-    {% else %}<div class="empty">No expenses yet</div>{% endif %}
+    <canvas id="catChart" height="190"></canvas>
+    {% else %}
+    <div class="empty">No expenses yet. <a href="/expenses/add" style="color:var(--accent2);">Add one →</a></div>
+    {% endif %}
   </div>
   <div class="card">
-    <div class="card-title">Monthly Trend</div>
-    <canvas id="monthChart" height="180"></canvas>
+    <div class="card-title" style="margin-bottom:.75rem;">Monthly Trend</div>
+    <canvas id="monthChart" height="190"></canvas>
   </div>
 </div>
 
+<!-- Recent + Goals -->
 <div class="grid g2">
   <div class="card">
-    <div class="card-title" style="margin-bottom:.75rem;">Recent Transactions</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.85rem;">
+      <div class="card-title" style="margin-bottom:0;">Recent Transactions</div>
+      <a href="/expenses" class="btn btn-sm">View all →</a>
+    </div>
     {% if recent %}
-    <table>
-      <tbody>
-      {% for e in recent %}
-      <tr>
-        <td>
-          <div style="font-size:.83rem;">{{ e.title }}</div>
-          <div style="font-size:.72rem;color:var(--muted);">{{ e.date }}</div>
-        </td>
-        <td><span class="badge {{ 'badge-tech' if e.category=='technical' else ('badge-fin' if e.category=='financial' else 'badge-gen') }}">{{ e.category }}</span></td>
-        <td style="text-align:right;font-family:'DM Mono',monospace;font-size:.83rem;">Rs. {{ "%.0f"|format(e.amount) }}</td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    <div style="margin-top:.75rem;"><a href="/expenses" class="btn btn-sm">View all →</a></div>
-    {% else %}<div class="empty">No expenses yet.<br><a href="/expenses/add" class="btn btn-sm btn-primary" style="margin-top:.75rem;">Add first expense</a></div>{% endif %}
+    {% for e in recent %}
+    <div class="recent-row">
+      <div class="recent-dot" style="background:
+        {% if e.category|lower == 'technical' or e.category|lower == 'software / apps' %}var(--blue2)
+        {% elif e.category|lower == 'groceries' or e.category|lower == 'food / takeout' %}var(--green2)
+        {% else %}var(--accent2){% endif %};"></div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:.82rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ e.title }}</div>
+        <div style="font-size:.7rem;color:var(--muted);">{{ e.date }} · <span class="badge badge-gen" style="font-size:.62rem;padding:.1rem .4rem;">{{ e.category }}</span></div>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:.82rem;font-weight:600;white-space:nowrap;color:var(--text2);">Rs. {{ "%.0f"|format(e.amount) }}</div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty">
+      No expenses yet.<br>
+      <a href="/expenses/add" class="btn btn-sm btn-primary" style="margin-top:.75rem;">Add first expense</a>
+    </div>
+    {% endif %}
   </div>
 
   <div class="card">
-    <div class="card-title" style="margin-bottom:.75rem;">Savings Goals</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.85rem;">
+      <div class="card-title" style="margin-bottom:0;">Savings Goals</div>
+      <a href="/goals" class="btn btn-sm">Manage →</a>
+    </div>
     {% if savings_goals %}
     {% for g in savings_goals %}
     {% set pct = [100, ((g.saved_amount / g.target_amount) * 100)|round|int]|min if g.target_amount > 0 else 0 %}
     <div style="margin-bottom:1rem;">
-      <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.3rem;">
-        <span>{{ g.title }}</span>
-        <span style="color:var(--muted);font-family:'DM Mono',monospace;">{{ pct }}%</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:.82rem;margin-bottom:.3rem;">
+        <span style="font-weight:500;">{{ g.title }}</span>
+        <span style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.75rem;">{{ pct }}%</span>
       </div>
-      <div class="progress-bar"><div class="progress-fill progress-ok" style="width:{{ pct }}%"></div></div>
-      <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem;">Rs. {{ "%.0f"|format(g.saved_amount) }} / Rs. {{ "%.0f"|format(g.target_amount) }}</div>
+      <div class="progress-bar">
+        <div class="progress-fill {% if pct >= 100 %}progress-ok{% elif pct >= 50 %}progress-ok{% else %}progress-warn{% endif %}" data-width="{{ pct }}"></div>
+      </div>
+      <div style="font-size:.7rem;color:var(--muted);margin-top:.25rem;">
+        Rs. {{ "%.0f"|format(g.saved_amount) }} saved of Rs. {{ "%.0f"|format(g.target_amount) }}
+      </div>
     </div>
     {% endfor %}
-    {% else %}<div class="empty">No goals set.<br><a href="/goals" class="btn btn-sm btn-primary" style="margin-top:.75rem;">Set a goal</a></div>{% endif %}
+    {% else %}
+    <div class="empty">
+      No goals set.<br>
+      <a href="/goals" class="btn btn-sm btn-primary" style="margin-top:.75rem;">Set a goal</a>
+    </div>
+    {% endif %}
   </div>
 </div>
 
+{# Pass data via JSON tags #}
+<script id="catLabels" type="application/json">{{ by_category|map(attribute='category')|list|tojson }}</script>
+<script id="catValues" type="application/json">{{ by_category|map(attribute='total')|list|tojson }}</script>
+
 <script>
-const catCtx = document.getElementById('catChart');
-const monthCtx = document.getElementById('monthChart');
-const catData = {{ by_category|map(attribute='category')|list|tojson }};
-const catVals = {{ by_category|map(attribute='total')|list|tojson }};
-if(catCtx && catData.length){
-  new Chart(catCtx,{type:'doughnut',data:{labels:catData,datasets:[{data:catVals,backgroundColor:['#7c6af7','#34d399','#fbbf24','#f87171','#60a5fa'],borderWidth:0,hoverOffset:4}]},options:{plugins:{legend:{labels:{color:'#8888a8',font:{family:'DM Sans',size:11}}}},cutout:'65%'}});
-}
-fetch('/api/monthly-data').then(r=>r.json()).then(d=>{
-  new Chart(monthCtx,{type:'bar',data:{labels:d.map(x=>x.month),datasets:[{data:d.map(x=>x.total),backgroundColor:'rgba(124,106,247,.6)',borderRadius:4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8888a8',font:{size:10}}},y:{ticks:{color:'#8888a8',font:{size:10},callback:v=>'Rs.'+v}}}}});
-});
+  document.querySelectorAll('[data-width]').forEach(function(el){
+    el.style.width = Math.min(parseFloat(el.getAttribute('data-width')),100)+'%';
+  });
+
+  var catData = JSON.parse(document.getElementById('catLabels').textContent);
+  var catVals = JSON.parse(document.getElementById('catValues').textContent);
+  var palette = ['#a78bfa','#34d399','#fbbf24','#f87171','#60a5fa','#c4b5fd','#6ee7b7'];
+
+  var catCtx = document.getElementById('catChart');
+  if(catCtx && catData.length){
+    new Chart(catCtx,{
+      type:'doughnut',
+      data:{
+        labels:catData,
+        datasets:[{data:catVals,backgroundColor:palette,borderWidth:0,hoverOffset:6}]
+      },
+      options:{
+        plugins:{legend:{labels:{color:'#6060a0',font:{family:'Inter',size:11},padding:14}}},
+        cutout:'68%'
+      }
+    });
+  }
+
+  fetch('/api/monthly-data')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      new Chart(document.getElementById('monthChart'),{
+        type:'bar',
+        data:{
+          labels:d.map(function(x){return x.month;}),
+          datasets:[{
+            data:d.map(function(x){return x.total;}),
+            backgroundColor:'rgba(124,106,247,.55)',
+            hoverBackgroundColor:'rgba(167,139,250,.75)',
+            borderRadius:5,borderSkipped:false
+          }]
+        },
+        options:{
+          plugins:{legend:{display:false}},
+          scales:{
+            x:{grid:{color:'rgba(28,28,48,.8)'},ticks:{color:'#6060a0',font:{size:10,family:'Inter'}}},
+            y:{grid:{color:'rgba(28,28,48,.8)'},ticks:{color:'#6060a0',font:{size:10,family:'Inter'},callback:function(v){return 'Rs.'+v;}}}
+          }
+        }
+      });
+    });
 </script>
 {% endblock %}

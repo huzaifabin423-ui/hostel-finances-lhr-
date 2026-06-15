@@ -82,6 +82,16 @@ def init_db():
             FOREIGN KEY (paid_by_user_id) REFERENCES users(id),
             FOREIGN KEY (owed_by_user_id) REFERENCES users(id)
         );
+        CREATE TABLE IF NOT EXISTS settlement_payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            from_user_id INTEGER NOT NULL,
+            to_user_id INTEGER NOT NULL,
+            amount REAL NOT NULL,
+            note TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (from_user_id) REFERENCES users(id),
+            FOREIGN KEY (to_user_id) REFERENCES users(id)
+        );
     ''')
 
     # Safely add new columns if they don't exist yet (for existing databases)
